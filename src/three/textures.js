@@ -394,6 +394,53 @@ export function createBlizzardPuffSprite() {
 }
 
 /**
+ * Clean transparent glowing crescent moon sprite (no dark eclipse disc!)
+ */
+export function createCrescentMoonSprite() {
+  const size = 256;
+  const c = document.createElement('canvas');
+  c.width = size;
+  c.height = size;
+  const ctx = c.getContext('2d');
+
+  // Draw clean crescent cutout on an offscreen canvas first
+  const moonCanvas = document.createElement('canvas');
+  moonCanvas.width = size;
+  moonCanvas.height = size;
+  const m = moonCanvas.getContext('2d');
+
+  const moonGrad = m.createRadialGradient(110, 118, 12, 128, 128, 86);
+  moonGrad.addColorStop(0, '#fffdf2');
+  moonGrad.addColorStop(0.75, '#fae4a2');
+  moonGrad.addColorStop(1, '#e8c468');
+  m.fillStyle = moonGrad;
+  m.beginPath();
+  m.arc(128, 128, 76, 0, Math.PI * 2);
+  m.fill();
+
+  // Transparent cutout for the crescent hollow (blends 100% seamlessly into the starry sky!)
+  m.globalCompositeOperation = 'destination-out';
+  m.beginPath();
+  m.arc(162, 112, 66, 0, Math.PI * 2);
+  m.fill();
+
+  // Soft outer moonlight halo behind the crescent
+  const halo = ctx.createRadialGradient(122, 130, 30, 128, 128, 124);
+  halo.addColorStop(0, 'rgba(255, 244, 198, 0.36)');
+  halo.addColorStop(0.55, 'rgba(180, 215, 255, 0.14)');
+  halo.addColorStop(1, 'rgba(180, 215, 255, 0)');
+  ctx.fillStyle = halo;
+  ctx.fillRect(0, 0, size, size);
+
+  ctx.drawImage(moonCanvas, 0, 0);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/**
  * Generates a bright, smooth spherical Playmobil head texture.
  * Centered at UV u=0.5 (x=256) with clean blending into light porcelain-peach Playmobil skin!
  */

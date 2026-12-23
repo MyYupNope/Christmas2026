@@ -1,14 +1,22 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="pt">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Feliz Natal — Modern 3D Snow Globe</title>
+  <title>Feliz Natal, Reguilas! — 3D Snow Globe</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Mountains+of+Christmas:wght@700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./src/styles.css" />
 </head>
 <body>
-  <!-- Full-Viewport Modern 3D Snow Globe (Click/Tap Globe to Shake · Drag to Spin 360°) -->
+  <!-- Full-Viewport 3D Snow Globe (Click/Tap Globe to Shake · Drag to Spin 360°) -->
   <canvas id="globeCanvas"></canvas>
+
+  <!-- Festive Gold Christmas Title -->
+  <header class="page-header">
+    <h1 class="christmas-title">Feliz Natal, Reguilas!</h1>
+  </header>
 
   <!-- Minimalist Top-Right Music On/Off Toggle Switch -->
   <label class="music-switch" aria-label="Toggle Christmas Music">
@@ -19,11 +27,16 @@
     </span>
   </label>
 
-  <!-- Minimal Bottom Face Toggle Figure Finder -->
-  <nav class="finder-dock" aria-label="Find a friend in the snow globe">
-    <div id="sceneCaption" class="scene-caption hidden" aria-live="polite"></div>
-    <div id="friendRoster" class="roster-strip"></div>
-  </nav>
+  <!-- Bottom Face Toggle Figure Finder + Footer -->
+  <div class="bottom-chrome">
+    <nav class="finder-dock" aria-label="Find a friend in the snow globe">
+      <div id="sceneCaption" class="scene-caption hidden" aria-live="polite"></div>
+      <div id="friendRoster" class="roster-strip"></div>
+    </nav>
+    <footer class="site-footer">
+      Made with <span class="footer-heart" aria-label="love">♥</span> by Matias. Copyright rights 2026
+    </footer>
+  </div>
 
   <script type="module" src="./src/main.js"></script>
 </body>

@@ -1,7 +1,7 @@
 :root {
   --gold: #f5d88e;
   --cream: #f8fafc;
-  --glass: rgba(13, 20, 36, 0.62);
+  --glass: rgba(9, 14, 30, 0.64);
   --glass-border: rgba(255, 255, 255, 0.16);
 }
 
@@ -18,12 +18,12 @@ html, body {
   overflow: hidden;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   color: var(--cream);
-  /* Clean modern Nordic night-studio cyclorama */
+  /* Deep starry winter night sky with subtle celestial Milky Way glow */
   background:
-    radial-gradient(ellipse 70% 55% at 50% 42%, rgba(30, 52, 92, 0.55) 0%, transparent 70%),
-    radial-gradient(ellipse 45% 35% at 22% 16%, rgba(56, 148, 144, 0.16), transparent 65%),
-    radial-gradient(ellipse 45% 35% at 78% 18%, rgba(110, 92, 184, 0.15), transparent 65%),
-    linear-gradient(180deg, #070b14 0%, #0d1424 55%, #121b2e 100%);
+    radial-gradient(ellipse 55% 42% at 18% 14%, rgba(74, 114, 198, 0.22), transparent 68%),
+    radial-gradient(ellipse 50% 38% at 82% 18%, rgba(88, 68, 168, 0.2), transparent 65%),
+    radial-gradient(ellipse 70% 45% at 50% 92%, rgba(28, 52, 98, 0.36), transparent 72%),
+    linear-gradient(180deg, #02050f 0%, #060d22 46%, #0b1636 82%, #101f44 100%);
   user-select: none;
 }
 
@@ -41,6 +41,32 @@ html, body {
   cursor: grabbing;
 }
 
+/* Festive Christmas Gold Title */
+.page-header {
+  position: fixed;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 18;
+  pointer-events: none;
+  text-align: center;
+  width: min(620px, calc(100vw - 260px));
+}
+
+.christmas-title {
+  font-family: "Mountains of Christmas", "Great Vibes", Georgia, "Times New Roman", serif;
+  font-size: clamp(28px, 4.4vw, 50px);
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: 0.03em;
+  background: linear-gradient(180deg, #fff9df 0%, #f9db85 45%, #d69c34 85%, #f5d076 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 2px 14px rgba(245, 206, 115, 0.52)) drop-shadow(0 2px 4px rgba(0, 0, 0, 0.72));
+  white-space: nowrap;
+}
+
 /* Sleek Modern Music On/Off Toggle Switch */
 .music-switch {
   position: fixed;
@@ -55,21 +81,21 @@ html, body {
   background: var(--glass);
   border: 1px solid var(--glass-border);
   backdrop-filter: blur(16px);
-  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.32);
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.36);
   cursor: pointer;
   transition: border-color 0.2s ease, background 0.2s ease;
 }
 
 .music-switch:hover {
-  border-color: rgba(245, 216, 142, 0.5);
-  background: rgba(18, 28, 48, 0.78);
+  border-color: rgba(245, 216, 142, 0.55);
+  background: rgba(16, 26, 52, 0.8);
 }
 
 .music-label {
   font-size: 13px;
   font-weight: 600;
   letter-spacing: 0.02em;
-  color: rgba(248, 250, 252, 0.88);
+  color: rgba(248, 250, 252, 0.9);
   min-width: 42px;
 }
 
@@ -109,32 +135,40 @@ html, body {
   transform: translateX(18px);
 }
 
-/* Bottom Minimalist 8-Face Toggle Figure Finder */
-.finder-dock {
+/* Bottom Face Toggle Figure Finder + Footer Stack */
+.bottom-chrome {
   position: fixed;
-  bottom: 18px;
+  bottom: 10px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 20;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
-  max-width: calc(100vw - 24px);
+  gap: 7px;
+  max-width: calc(100vw - 20px);
+}
+
+.finder-dock {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
 }
 
 .scene-caption {
   padding: 5px 14px;
   border-radius: 999px;
   background: var(--glass);
-  border: 1px solid rgba(245, 216, 142, 0.42);
+  border: 1px solid rgba(245, 216, 142, 0.44);
   backdrop-filter: blur(14px);
   font-size: 12px;
   font-weight: 600;
   color: var(--gold);
   letter-spacing: 0.02em;
   white-space: nowrap;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.32);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.36);
   transition: opacity 0.2s ease, transform 0.2s ease;
 }
 
@@ -148,21 +182,21 @@ html, body {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 7px 12px;
+  padding: 6px 12px;
   border-radius: 999px;
   background: var(--glass);
   border: 1px solid var(--glass-border);
   backdrop-filter: blur(16px);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.38);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
   overflow-x: auto;
   max-width: 100%;
 }
 
 .roster-pill {
-  width: 38px;
-  height: 38px;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
-  border: 2px solid rgba(255, 255, 255, 0.26);
+  border: 2px solid rgba(255, 255, 255, 0.28);
   padding: 0;
   overflow: hidden;
   cursor: pointer;
@@ -180,26 +214,57 @@ html, body {
 
 .roster-pill:hover {
   transform: translateY(-2px) scale(1.08);
-  border-color: rgba(245, 216, 142, 0.78);
+  border-color: rgba(245, 216, 142, 0.8);
 }
 
 .roster-pill.active {
   transform: scale(1.16);
   border-color: var(--gold);
-  box-shadow: 0 0 14px rgba(245, 216, 142, 0.85);
+  box-shadow: 0 0 14px rgba(245, 216, 142, 0.88);
 }
 
-@media (max-width: 640px) {
-  .music-switch {
-    top: 12px;
-    right: 12px;
-    padding: 7px 12px;
+/* Footer */
+.site-footer {
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: rgba(236, 243, 255, 0.78);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.75);
+  text-align: center;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.footer-heart {
+  color: #ef4444;
+  font-size: 13.5px;
+  display: inline-block;
+  margin: 0 2px;
+  filter: drop-shadow(0 0 6px rgba(239, 68, 68, 0.75));
+}
+
+@media (max-width: 720px) {
+  .page-header {
+    top: 54px;
+    width: calc(100vw - 24px);
   }
-  .finder-dock {
-    bottom: 12px;
+  .christmas-title {
+    font-size: clamp(26px, 7.5vw, 36px);
+  }
+  .music-switch {
+    top: 10px;
+    right: 12px;
+    padding: 6px 12px;
+  }
+  .bottom-chrome {
+    bottom: 8px;
+    gap: 5px;
   }
   .roster-pill {
-    width: 34px;
-    height: 34px;
+    width: 32px;
+    height: 32px;
+  }
+  .site-footer {
+    font-size: 11px;
   }
 }

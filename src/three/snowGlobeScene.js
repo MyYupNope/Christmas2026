@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { FRIENDS } from '../data/friends.js';
-import { createSnowflakeSprite, createBlizzardPuffSprite } from './textures.js';
+import { createSnowflakeSprite, createBlizzardPuffSprite, createCrescentMoonSprite } from './textures.js';
 import { createActionFigure, createPlaymobilElf, createPlaymobilSanta } from './actionFigures.js';
 import { createFestiveRedBase } from './festiveBase.js';
 
@@ -290,9 +290,9 @@ function createModernChalet() {
 }
 
 /**
- * Layered, Snow-Dusted Pine Tree with Warm Fairy Ornaments & Optional Star
+ * Layered, Snow-Dusted Pine Tree with Slowly Flickering Ornaments & Optional Star
  */
-function createPineTree(scale = 1, isHero = false) {
+function createPineTree(scale = 1, isHero = false, ornamentRegistry = null) {
   const tree = new THREE.Group();
   const trunk = new THREE.Mesh(
     new THREE.CylinderGeometry(0.055, 0.085, 0.28, 12),
@@ -322,39 +322,58 @@ function createPineTree(scale = 1, isHero = false) {
     tree.add(cap);
   }
 
-  const orbColors = [0xf5d076, 0xff595e, 0xffffff, 0x72efdd];
-  const orbCount = isHero ? 12 : 6;
+  const orbColors = [0xffd86b, 0xff5252, 0xfff7d6, 0x64dfdf, 0xff9f43];
+  const orbCount = isHero ? 14 : 8;
   for (let i = 0; i < orbCount; i++) {
     const angle = (i / orbCount) * Math.PI * 2 + i * 0.4;
     const tierIdx = i % 3;
     const h = 0.34 + tierIdx * 0.27;
     const rad = 0.32 - tierIdx * 0.075;
     const col = orbColors[i % orbColors.length];
-    const orb = new THREE.Mesh(
-      new THREE.SphereGeometry(isHero ? 0.034 : 0.028, 10, 8),
-      new THREE.MeshStandardMaterial({
-        color: col,
-        emissive: col,
-        emissiveIntensity: 0.65,
-        roughness: 0.2
-      })
-    );
+    const orbMat = new THREE.MeshStandardMaterial({
+      color: col,
+      emissive: col,
+      emissiveIntensity: 0.85,
+      roughness: 0.18,
+      metalness: 0.25
+    });
+    const orb = new THREE.Mesh(new THREE.SphereGeometry(isHero ? 0.036 : 0.03, 10, 8), orbMat);
     orb.position.set(Math.cos(angle) * rad, h, Math.sin(angle) * rad);
     tree.add(orb);
+
+    if (ornamentRegistry) {
+      ornamentRegistry.push({
+        mesh: orb,
+        mat: orbMat,
+        phase: Math.random() * Math.PI * 2,
+        speed: 0.9 + Math.random() * 1.15, // slow, gentle fairy-light flicker!
+        minGlow: 0.15,
+        maxGlow: 2.15
+      });
+    }
   }
 
   if (isHero) {
-    const star = new THREE.Mesh(
-      new THREE.OctahedronGeometry(0.085, 0),
-      new THREE.MeshStandardMaterial({
-        color: 0xffe082,
-        emissive: 0xffc947,
-        emissiveIntensity: 1.6,
-        roughness: 0.2
-      })
-    );
+    const starMat = new THREE.MeshStandardMaterial({
+      color: 0xffe082,
+      emissive: 0xffc947,
+      emissiveIntensity: 1.6,
+      roughness: 0.2
+    });
+    const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.085, 0), starMat);
     star.position.y = 1.38;
     tree.add(star);
+
+    if (ornamentRegistry) {
+      ornamentRegistry.push({
+        mesh: star,
+        mat: starMat,
+        phase: 0,
+        speed: 1.1,
+        minGlow: 0.95,
+        maxGlow: 2.5
+      });
+    }
   }
 
   tree.scale.setScalar(scale);
@@ -584,6 +603,8 @@ export class SnowGlobeScene {
     this.onShakeTriggered = onShakeTriggered || (() => {});
 
     this.figures = [];
+    this.treeOrnaments = [];
+    this.starLayers = [];
     this.droppedGifts = [];
     this.giftColorCounter = 0;
     this.nextGiftDropIn = 1.8; // Start first full-arm gift toss soon after load!
@@ -615,8 +636,9 @@ export class SnowGlobeScene {
     const w = this.canvas.clientWidth || window.innerWidth;
     const h = this.canvas.clientHeight || window.innerHeight;
     const aspect = w / Math.max(1, h);
-    const z = aspect < 1.05 ? 9.6 / Math.max(0.62, aspect / 1.05) : 9.6;
-    return new THREE.Vector3(0, 1.35, z);
+    // Slightly pull back so the festive gold title & footer frame the snow globe cleanly
+    const z = aspect < 1.05 ? 10.4 / Math.max(0.62, aspect / 1.05) : 10.3;
+    return new THREE.Vector3(0, 1.32, z);
   }
 
   initScene() {
@@ -680,26 +702,69 @@ export class SnowGlobeScene {
   }
 
   buildBackdropStars() {
-    const count = 360;
-    const positions = new Float32Array(count * 3);
-    for (let i = 0; i < count; i++) {
-      const r = 17 + Math.random() * 24;
-      const theta = Math.random() * Math.PI * 2;
-      const phi = Math.acos(2 * Math.random() - 1);
-      positions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
-      positions[i * 3 + 1] = r * Math.cos(phi);
-      positions[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+    const sprite = createSnowflakeSprite();
+
+    // Rich 3-layer twinkling starry night sky (~1,600 bright, crisp stars across the night sky)
+    const configs = [
+      { count: 900, color: 0xffffff, size: 0.22, baseOpacity: 0.92, speed: 0.85, phase: 0.0 },
+      { count: 440, color: 0xffe6a3, size: 0.32, baseOpacity: 0.88, speed: 1.35, phase: 2.1 },
+      { count: 260, color: 0xb6dcff, size: 0.38, baseOpacity: 0.82, speed: 0.65, phase: 4.2 }
+    ];
+
+    this.starSkyGroup = new THREE.Group();
+    this.scene.add(this.starSkyGroup);
+
+    for (const cfg of configs) {
+      const positions = new Float32Array(cfg.count * 3);
+      for (let i = 0; i < cfg.count; i++) {
+        const r = 15 + Math.random() * 24;
+        const theta = Math.random() * Math.PI * 2;
+        const phi = Math.acos(2 * Math.random() - 1);
+        positions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+        positions[i * 3 + 1] = r * Math.cos(phi);
+        positions[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      const mat = new THREE.PointsMaterial({
+        map: sprite,
+        color: cfg.color,
+        size: cfg.size,
+        transparent: true,
+        opacity: cfg.baseOpacity,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending
+      });
+      const pts = new THREE.Points(geo, mat);
+      this.starSkyGroup.add(pts);
+      this.starLayers.push({ pts, mat, ...cfg });
     }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-    const mat = new THREE.PointsMaterial({
-      color: 0xe6f1ff,
-      size: 0.11,
+
+    // Seamless glowing transparent crescent moon high in the starry night sky!
+    const moonSprite = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: createCrescentMoonSprite(),
+        transparent: true,
+        depthWrite: false
+      })
+    );
+    moonSprite.position.set(-7.2, 5.4, -17.0);
+    moonSprite.scale.set(3.2, 3.2, 1);
+    this.scene.add(moonSprite);
+
+    // Subtle shooting star streaking gracefully across the starry sky from time to time
+    const trailPts = [new THREE.Vector3(0, 0, 0), new THREE.Vector3(-1.8, 0.65, 0)];
+    const trailGeo = new THREE.BufferGeometry().setFromPoints(trailPts);
+    this.shootingStarMat = new THREE.LineBasicMaterial({
+      color: 0xfff8dc,
       transparent: true,
-      opacity: 0.65
+      opacity: 0
     });
-    this.starField = new THREE.Points(geo, mat);
-    this.scene.add(this.starField);
+    this.shootingStar = new THREE.Line(trailGeo, this.shootingStarMat);
+    this.shootingStar.position.set(-10, 7, -18);
+    this.scene.add(this.shootingStar);
+    this.shootingStarTimer = 3.0;
+    this.shootingStarLife = 0;
   }
 
   buildModernGlobeAssembly() {
@@ -757,7 +822,7 @@ export class SnowGlobeScene {
     chalet.rotation.y = 0.08;
     diorama.add(chalet);
 
-    const heroTree = createPineTree(1.22, true);
+    const heroTree = createPineTree(1.22, true, this.treeOrnaments);
     heroTree.position.set(1.28, 0.12, -1.08);
     diorama.add(heroTree);
 
@@ -770,7 +835,7 @@ export class SnowGlobeScene {
       [1.76, 0.04, -0.78, 0.96]
     ];
     for (const [tx, ty, tz, ts] of perimeterTrees) {
-      const tree = createPineTree(ts, false);
+      const tree = createPineTree(ts, false, this.treeOrnaments);
       tree.position.set(tx, ty, tz);
       diorama.add(tree);
     }
@@ -1568,7 +1633,36 @@ export class SnowGlobeScene {
     this.snowFluffyPoints.geometry.attributes.position.needsUpdate = true;
     this.snowPuffPoints.geometry.attributes.position.needsUpdate = true;
 
-    this.starField.rotation.y += dt * 0.01;
+    // Slow gentle flickering glow on all Christmas ornaments in the pine trees!
+    for (const orb of this.treeOrnaments) {
+      const wave = 0.5 + 0.5 * Math.sin(elapsed * orb.speed + orb.phase);
+      const shimmer = 0.5 + 0.5 * Math.sin(elapsed * orb.speed * 2.1 + orb.phase * 1.7);
+      const blend = wave * 0.75 + shimmer * 0.25;
+      orb.mat.emissiveIntensity = orb.minGlow + blend * (orb.maxGlow - orb.minGlow);
+      const sc = 0.96 + blend * 0.1;
+      orb.mesh.scale.setScalar(sc);
+    }
+
+    // Slow starry night sky drift, gentle star twinkling & occasional shooting star
+    this.starSkyGroup.rotation.y += dt * 0.008;
+    for (const layer of this.starLayers) {
+      layer.mat.opacity = layer.baseOpacity * (0.68 + 0.32 * Math.sin(elapsed * layer.speed + layer.phase));
+    }
+
+    this.shootingStarTimer -= dt;
+    if (this.shootingStarTimer <= 0 && this.shootingStarLife <= 0) {
+      this.shootingStarLife = 1.0;
+      this.shootingStar.position.set(-10 + Math.random() * 8, 5 + Math.random() * 4.5, -17 - Math.random() * 6);
+      this.shootingStarTimer = 6.5 + Math.random() * 6.0;
+    }
+    if (this.shootingStarLife > 0) {
+      this.shootingStarLife = Math.max(0, this.shootingStarLife - dt * 1.05);
+      this.shootingStar.position.x += dt * 14;
+      this.shootingStar.position.y -= dt * 4.8;
+      this.shootingStarMat.opacity = Math.sin(this.shootingStarLife * Math.PI) * 0.85;
+    } else {
+      this.shootingStarMat.opacity = 0;
+    }
 
     // Live camera tracking for Elf Friend #9 riding Santa's sleigh (flattering 3/4 front view of Elf & Santa!)
     if (this.trackingElf && this.elfFigure) {
