@@ -4,7 +4,7 @@ export const FRIENDS = [
   {
     id: 1,
     name: 'Filipa',
-    sceneLabel: 'A fazer o boneco de neve',
+    sceneLabel: 'Construir um boneco de neve',
     sweaterStyle: 'playmobil-rose-reindeer',
     skinTone: '#f2c8ad',
     hairColor: '#3a2d28',
@@ -19,7 +19,7 @@ export const FRIENDS = [
   {
     id: 2,
     name: 'Catarina',
-    sceneLabel: 'A fazer o boneco de neve',
+    sceneLabel: 'Construir um boneco de neve',
     sweaterStyle: 'playmobil-powder-blue',
     skinTone: '#f3ccb2',
     hairColor: '#3f302a',
@@ -36,7 +36,7 @@ export const FRIENDS = [
   {
     id: 3,
     name: 'Inês',
-    sceneLabel: 'Chocolate quente junto à fogueira',
+    sceneLabel: 'Beber e contar anedotas à fogueira',
     sweaterStyle: 'playmobil-mint-tartan',
     skinTone: '#f5d2ba',
     hairColor: '#9c6644',
@@ -51,7 +51,7 @@ export const FRIENDS = [
   {
     id: 4,
     name: 'Rodrigo',
-    sceneLabel: 'Chocolate quente junto à fogueira',
+    sceneLabel: 'Beber e contar anedotas à fogueira',
     sweaterStyle: 'playmobil-cream-holly',
     skinTone: '#f2c8ae',
     hairColor: '#42352f',
@@ -68,7 +68,7 @@ export const FRIENDS = [
   {
     id: 5,
     name: 'Joca',
-    sceneLabel: 'Trenó e guerra de bolas de neve',
+    sceneLabel: 'Brincar com trenó e bolas de neve',
     sweaterStyle: 'playmobil-ice-nordic',
     skinTone: '#f1c6ab',
     hairColor: '#483b34',
@@ -83,7 +83,7 @@ export const FRIENDS = [
   {
     id: 6,
     name: 'Rodrigo',
-    sceneLabel: 'Trenó e guerra de bolas de neve',
+    sceneLabel: 'Brincar com trenó e bolas de neve',
     sweaterStyle: 'playmobil-coral-santa',
     skinTone: '#f0c2a6',
     hairColor: '#463833',
@@ -100,7 +100,7 @@ export const FRIENDS = [
   {
     id: 7,
     name: 'Sara',
-    sceneLabel: 'Troca de presentes e árvore de Natal',
+    sceneLabel: 'Abrir presentes e decorar árvore de Natal',
     sweaterStyle: 'playmobil-vanilla-tree',
     skinTone: '#f1c7ad',
     hairColor: '#473932',
@@ -115,7 +115,7 @@ export const FRIENDS = [
   {
     id: 8,
     name: 'Gonçalo',
-    sceneLabel: 'Troca de presentes e árvore de Natal',
+    sceneLabel: 'Abrir presentes e decorar árvore de Natal',
     sweaterStyle: 'playmobil-pearl-lights',
     skinTone: '#efc3a8',
     hairColor: '#69625d',
@@ -132,7 +132,7 @@ export const FRIENDS = [
   {
     id: 9,
     name: 'Zé',
-    sceneLabel: 'Duende copiloto do Pai Natal',
+    sceneLabel: 'Duende copiloto e ajudante do Pai Natal',
     isElfOnSleigh: true,
     skinTone: '#efb997',
     hairColor: '#5c534c'
