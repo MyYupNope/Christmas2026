@@ -946,10 +946,11 @@ export class SnowGlobeScene {
     this.firepit.position.set(0.95, 0.0, 0.85);
     diorama.add(this.firepit);
 
-    // Scene 3 Centerpiece: Wooden Toboggan Sled & Snowballs (by Friends #5 & #6)
+    // Scene 3 Centerpiece: Wooden Toboggan Sled & Snowballs in front of Joca (#5) & Rodrigo (#6)
     const sled = createWinterSled();
-    sled.position.set(-0.82, 0.14, -0.56);
-    sled.rotation.y = -0.52;
+    sled.position.set(-0.68, 0.33, -0.42);
+    sled.rotation.set(0.14, 0.42, 0);
+    sled.scale.setScalar(1.24);
     diorama.add(sled);
 
     // Scene 4 Centerpiece: Modern Nordic A-Frame Chalet & Hero Decorated Pine Tree (by Friends #7 & #8)

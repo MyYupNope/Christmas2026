@@ -65,8 +65,8 @@ export const FRIENDS = [
     skinTone: '#f2c8ae',
     hairColor: '#42352f',
     hairStyle: 'shoulder-swept',
-    pose: 'raise-wine',
-    prop: 'wine',
+    pose: 'toast-mug',
+    prop: 'mug',
     pantsColor: '#e8dec9', // warm ivory chinos
     bootColor: '#b98962',  // caramel suede boots
     pos: [1.34, 0.0, 0.62],
@@ -76,7 +76,7 @@ export const FRIENDS = [
   // --- SCENE 3: Snowball Laughs & Sledding Hill (Back-Left) ---
   {
     id: 5,
-    name: 'Jorge',
+    name: 'Joca',
     sceneLabel: 'Sledding & Snowball Fun',
     sweaterName: 'Ice-Blue Nordic Snowflake Knit',
     sweaterStyle: 'playmobil-ice-nordic',

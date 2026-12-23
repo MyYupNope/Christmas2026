@@ -113,7 +113,7 @@ function createPlaymobilArm(side, sweaterMat, skinTone) {
     handClaw.add(tip);
   }
 
-  return { shoulder, handAnchor };
+  return { shoulder, wrist, handAnchor };
 }
 
 /**
@@ -248,7 +248,15 @@ function buildPlaymobilHair(style, hairColor) {
 /**
  * Light-colored Playmobil Winter Accessories snapped smoothly into Playmobil hands!
  */
-function attachPlaymobilProp(prop, handAnchor) {
+function attachPlaymobilProp(prop, arm) {
+  const handAnchor = arm.handAnchor;
+  // Computes the exact local quaternion needed to keep a prop upright (+Y) regardless of arm pose
+  const getUprightQuat = () => {
+    const qShoulder = new THREE.Quaternion().setFromEuler(arm.shoulder.rotation);
+    const qWrist = new THREE.Quaternion().setFromEuler(arm.wrist.rotation);
+    return qShoulder.multiply(qWrist).invert();
+  };
+
   if (prop === 'wine') {
     const glassMat = new THREE.MeshPhysicalMaterial({
       color: 0xffffff,
@@ -267,21 +275,38 @@ function attachPlaymobilProp(prop, handAnchor) {
     const fill = new THREE.Mesh(new THREE.SphereGeometry(0.032, 14, 10, 0, Math.PI * 2, Math.PI * 0.55, Math.PI * 0.45), wineMat);
     fill.position.y = 0.088;
     goblet.add(foot, stem, cup, fill);
-    goblet.position.set(0, -0.015, 0.02);
-    goblet.rotation.x = -0.35;
+    goblet.position.set(0, -0.01, 0.02);
+    goblet.quaternion.copy(getUprightQuat());
     handAnchor.add(goblet);
   } else if (prop === 'mug') {
     const mug = new THREE.Group();
-    const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.04, 0.076, 16), playmobilPlastic(0xfff7ed));
-    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.043, 0.042, 0.022, 16), playmobilPlastic(0xef4444));
-    const cocoa = new THREE.Mesh(new THREE.CircleGeometry(0.036, 14), playmobilPlastic(0x7c3f1c));
+    const cupMat = playmobilPlastic(0xfff7ed);
+    const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.041, 0.082, 18), cupMat);
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.0435, 0.022, 18), playmobilPlastic(0xdc2626));
+
+    // Raised white ceramic lip around the top edge so the cocoa looks recessed inside the cup
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.0405, 0.0045, 10, 22), cupMat);
+    rim.rotation.x = Math.PI / 2;
+    rim.position.y = 0.042;
+
+    // Rich chocolate-colored cocoa surface sitting cleanly above the cylinder cap inside the rim
+    const cocoa = new THREE.Mesh(
+      new THREE.CircleGeometry(0.039, 18),
+      playmobilPlastic(0x6e3518, { roughness: 0.18, clearcoat: 0.7 })
+    );
     cocoa.rotation.x = -Math.PI / 2;
-    cocoa.position.y = 0.036;
-    const handle = new THREE.Mesh(new THREE.TorusGeometry(0.022, 0.007, 8, 14), playmobilPlastic(0xfff7ed));
-    handle.position.set(0.042, 0, 0);
-    mug.add(cup, band, cocoa, handle);
-    mug.position.set(-0.042, 0, 0.015);
-    mug.rotation.x = -0.35;
+    cocoa.position.y = 0.0416;
+
+    // Handle positioned cleanly inside the Playmobil C-grip hand while keeping the cup strictly vertical
+    const handle = new THREE.Mesh(new THREE.TorusGeometry(0.022, 0.007, 8, 14), cupMat);
+    handle.position.set(-0.046, 0, 0);
+    mug.add(cup, band, rim, cocoa, handle);
+
+    // Offset along handle->center in upright local space so the C-hand grips the handle cleanly
+    const uprightQuat = getUprightQuat();
+    const handleOffset = new THREE.Vector3(0.046, 0.004, 0.01).applyQuaternion(uprightQuat);
+    mug.position.copy(handleOffset);
+    mug.quaternion.copy(uprightQuat);
     handAnchor.add(mug);
   } else if (prop === 'snowball') {
     const ball = new THREE.Mesh(new THREE.SphereGeometry(0.046, 16, 14), playmobilPlastic(0xffffff, { roughness: 0.3 }));
@@ -324,8 +349,12 @@ function applyPlaymobilPose(pose, leftArm, rightArm, torsoGroup) {
       rightArm.shoulder.rotation.set(-0.75, 0, 0.2);
       break;
     case 'hold-mug':
-      rightArm.shoulder.rotation.set(-1.02, 0, 0.14);
-      leftArm.shoulder.rotation.set(-0.42, 0, -0.18);
+      rightArm.shoulder.rotation.set(-0.98, 0, 0.12);
+      leftArm.shoulder.rotation.set(-0.36, 0, -0.18);
+      break;
+    case 'toast-mug':
+      rightArm.shoulder.rotation.set(-1.26, 0, 0.16);
+      leftArm.shoulder.rotation.set(0.08, 0, -0.16);
       break;
     case 'raise-wine':
       rightArm.shoulder.rotation.set(-1.42, 0, 0.2);
@@ -468,7 +497,7 @@ export function createActionFigure(friend) {
 
   // Pose Playmobil figure for its interactive winter scene!
   applyPlaymobilPose(friend.pose, leftArm, rightArm, torsoGroup);
-  attachPlaymobilProp(friend.prop, rightArm.handAnchor);
+  attachPlaymobilProp(friend.prop, rightArm);
 
   figure.scale.setScalar(1.06);
 
