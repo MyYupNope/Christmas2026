@@ -513,66 +513,79 @@ function createSantaSleigh(elfFriend) {
     sleighGroup.add(elfFigure);
   }
 
-  // --- Two Detailed Galloping Reindeer Leading Forward (+X) ---
+  // --- 2x2 Team of Four Galloping Reindeer Leading Forward (+X) ---
   const reindeerMeshes = [];
-  for (let i = 0; i < 2; i++) {
-    const deer = new THREE.Group();
-    const dx = 0.42 + i * 0.5;
+  const rowX = [0.40, 0.88];
+  const colZ = [-0.095, 0.095];
 
-    const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.068, 0.19, 8, 12), deerMat);
-    body.rotation.z = Math.PI / 2;
-    deer.add(body);
+  for (let row = 0; row < 2; row++) {
+    for (let col = 0; col < 2; col++) {
+      const deer = new THREE.Group();
+      const dx = rowX[row];
+      const dz = colZ[col];
 
-    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.048, 0.12, 10), deerMat);
-    neck.position.set(0.11, 0.08, 0);
-    neck.rotation.z = -0.35;
-    deer.add(neck);
+      const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.062, 0.175, 8, 12), deerMat);
+      body.rotation.z = Math.PI / 2;
+      deer.add(body);
 
-    const dHead = new THREE.Mesh(new THREE.SphereGeometry(0.058, 12, 10), deerMat);
-    dHead.scale.set(1.3, 0.9, 0.85);
-    dHead.position.set(0.17, 0.135, 0);
-    deer.add(dHead);
+      const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.044, 0.115, 10), deerMat);
+      neck.position.set(0.105, 0.075, 0);
+      neck.rotation.z = -0.35;
+      deer.add(neck);
 
-    for (const side of [-1, 1]) {
-      const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.01, 0.12, 6), antlerMat);
-      ant.position.set(0.145, 0.22, side * 0.035);
-      ant.rotation.x = side * 0.42;
-      ant.rotation.z = 0.25;
-      deer.add(ant);
-    }
+      const dHead = new THREE.Mesh(new THREE.SphereGeometry(0.054, 12, 10), deerMat);
+      dHead.scale.set(1.3, 0.9, 0.85);
+      dHead.position.set(0.16, 0.13, 0);
+      deer.add(dHead);
 
-    for (const [lx, lz, rotZ] of [[-0.08, -0.045, 0.45], [-0.08, 0.045, 0.2], [0.09, -0.045, -0.45], [0.09, 0.045, -0.2]]) {
-      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.01, 0.15, 8), deerMat);
-      leg.position.set(lx, -0.09, lz);
-      leg.rotation.z = rotZ;
-      deer.add(leg);
-    }
+      for (const side of [-1, 1]) {
+        const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.01, 0.115, 6), antlerMat);
+        ant.position.set(0.138, 0.21, side * 0.032);
+        ant.rotation.x = side * 0.42;
+        ant.rotation.z = 0.25;
+        deer.add(ant);
+      }
 
-    const harness = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.012, 8, 14), redMat);
-    harness.rotation.y = Math.PI / 2;
-    harness.position.set(0.075, 0.03, 0);
-    deer.add(harness);
+      for (const [lx, lz, rotZ] of [[-0.075, -0.042, 0.45], [-0.075, 0.042, 0.2], [0.085, -0.042, -0.45], [0.085, 0.042, -0.2]]) {
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.009, 0.14, 8), deerMat);
+        leg.position.set(lx, -0.085, lz);
+        leg.rotation.z = rotZ;
+        deer.add(leg);
+      }
 
-    if (i === 1) {
+      const harness = new THREE.Mesh(new THREE.TorusGeometry(0.052, 0.011, 8, 14), redMat);
+      harness.rotation.y = Math.PI / 2;
+      harness.position.set(0.07, 0.028, 0);
+      deer.add(harness);
+
+      // Glowing light-yellow nose on all 4 reindeer
       const nose = new THREE.Mesh(
-        new THREE.SphereGeometry(0.025, 10, 8),
-        new THREE.MeshStandardMaterial({ color: 0xff2b2b, emissive: 0xff2b2b, emissiveIntensity: 2.5 })
+        new THREE.SphereGeometry(0.024, 10, 8),
+        new THREE.MeshStandardMaterial({
+          color: 0xfff3a1,
+          emissive: 0xffe46b,
+          emissiveIntensity: 1.75
+        })
       );
-      nose.position.set(0.245, 0.135, 0);
+      nose.position.set(0.23, 0.13, 0);
       deer.add(nose);
-    }
 
-    deer.position.set(dx, 0.02 + i * 0.04, 0);
-    reindeerMeshes.push(deer);
-    group.add(deer);
+      deer.position.set(dx, 0.02 + row * 0.04, dz);
+      reindeerMeshes.push(deer);
+      group.add(deer);
+    }
   }
 
-  // Dual golden reins connecting Santa's hands directly to both reindeer
-  for (const rz of [-0.15, -0.04]) {
+  // Dual golden reins connecting Santa's hands to both left & right columns of the 2x2 reindeer team
+  const reinPairs = [
+    { startZ: -0.15, targetZ: colZ[0] },
+    { startZ: -0.04, targetZ: colZ[1] }
+  ];
+  for (const { startZ, targetZ } of reinPairs) {
     const pts = [
-      new THREE.Vector3(-0.22, 0.2, rz),
-      new THREE.Vector3(0.48, 0.1, rz * 0.4),
-      new THREE.Vector3(0.98, 0.12, rz * 0.25)
+      new THREE.Vector3(-0.22, 0.2, startZ),
+      new THREE.Vector3(0.46, 0.09, targetZ),
+      new THREE.Vector3(0.95, 0.13, targetZ)
     ];
     const rein = new THREE.Line(
       new THREE.BufferGeometry().setFromPoints(pts),
