@@ -36,7 +36,7 @@ export const FRIENDS = [
   {
     id: 3,
     name: 'Inês',
-    sceneLabel: 'Beber e contar anedotas à fogueira',
+    sceneLabel: 'Beber cacau e contar anedotas á fogueira',
     sweaterStyle: 'playmobil-mint-tartan',
     skinTone: '#f5d2ba',
     hairColor: '#9c6644',
@@ -51,7 +51,7 @@ export const FRIENDS = [
   {
     id: 4,
     name: 'Rodrigo',
-    sceneLabel: 'Beber e contar anedotas à fogueira',
+    sceneLabel: 'Beber cacau e contar anedotas á fogueira',
     sweaterStyle: 'playmobil-cream-holly',
     skinTone: '#f2c8ae',
     hairColor: '#42352f',

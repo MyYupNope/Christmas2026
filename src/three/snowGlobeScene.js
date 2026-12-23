@@ -565,13 +565,15 @@ function createSantaSleigh(elfFriend) {
       harness.position.set(0.07, 0.028, 0);
       deer.add(harness);
 
-      // Glowing light-yellow nose on all 4 reindeer
+      // Glowing gold nose on all 4 reindeer
       const nose = new THREE.Mesh(
         new THREE.SphereGeometry(0.024, 10, 8),
         new THREE.MeshStandardMaterial({
-          color: 0xfff3a1,
-          emissive: 0xffe46b,
-          emissiveIntensity: 1.75
+          color: 0xffd700,
+          emissive: 0xdaa520,
+          emissiveIntensity: 0.8,
+          roughness: 0.24,
+          metalness: 0.72
         })
       );
       nose.position.set(0.23, 0.13, 0);
