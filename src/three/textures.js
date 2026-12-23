@@ -393,10 +393,7 @@ export function createBlizzardPuffSprite() {
   return tex;
 }
 
-/**
- * Clean transparent glowing crescent moon sprite (no dark eclipse disc!)
- */
-export function createCrescentMoonSprite() {
+function createCrescentMoonCanvas() {
   const size = 256;
   const c = document.createElement('canvas');
   c.width = size;
@@ -433,11 +430,21 @@ export function createCrescentMoonSprite() {
   ctx.fillRect(0, 0, size, size);
 
   ctx.drawImage(moonCanvas, 0, 0);
+  return c;
+}
 
-  const tex = new THREE.CanvasTexture(c);
+/**
+ * Clean transparent glowing crescent moon sprite (no dark eclipse disc!)
+ */
+export function createCrescentMoonSprite() {
+  const tex = new THREE.CanvasTexture(createCrescentMoonCanvas());
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.needsUpdate = true;
   return tex;
+}
+
+export function createCrescentMoonDataUrl() {
+  return createCrescentMoonCanvas().toDataURL('image/png');
 }
 
 /**

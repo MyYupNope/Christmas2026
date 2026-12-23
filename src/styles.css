@@ -15,6 +15,7 @@
 html, body {
   width: 100%;
   height: 100%;
+  height: 100dvh;
   overflow: hidden;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   color: var(--cream);
@@ -41,10 +42,10 @@ html, body {
   cursor: grabbing;
 }
 
-/* Festive Christmas Gold Title */
+/* Festive Christmas Gold Title + Crescent Moon Reset Button */
 .page-header {
   position: fixed;
-  top: 14px;
+  top: max(14px, env(safe-area-inset-top));
   left: 50%;
   transform: translateX(-50%);
   z-index: 18;
@@ -53,25 +54,102 @@ html, body {
   width: min(620px, calc(100vw - 260px));
 }
 
+.header-inner {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.moon-reset-btn {
+  position: absolute;
+  right: calc(100% + 2px);
+  top: 50%;
+  transform: translateY(-50%);
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  width: clamp(56px, 5vw, 88px);
+  height: clamp(56px, 5vw, 88px);
+  border-radius: 50%;
+  pointer-events: auto;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.22s ease, filter 0.22s ease;
+}
+
+.moon-reset-btn img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.moon-reset-btn:hover {
+  transform: translateY(-50%) scale(1.08);
+  filter: drop-shadow(0 0 12px rgba(255, 240, 178, 0.72));
+}
+
+.moon-reset-btn:active {
+  transform: translateY(-50%) scale(0.95);
+}
+
+.moon-reset-btn:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: -8px;
+}
+
 .christmas-title {
+  display: inline-block;
   font-family: "Mountains of Christmas", "Great Vibes", Georgia, "Times New Roman", serif;
-  font-size: clamp(28px, 4.4vw, 50px);
+  font-size: clamp(1.75rem, 1rem + 3.2vw, 3.125rem);
   font-weight: 700;
   line-height: 1.08;
   letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+
+.title-card-trigger {
+  appearance: none;
+  border: 0;
   background: linear-gradient(180deg, #fff9df 0%, #f9db85 45%, #d69c34 85%, #f5d076 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+  font: inherit;
+  letter-spacing: inherit;
+  line-height: inherit;
+  padding: 2px 6px;
+  border-radius: 14px;
+  pointer-events: auto;
+  cursor: pointer;
   filter: drop-shadow(0 2px 14px rgba(245, 206, 115, 0.52)) drop-shadow(0 2px 4px rgba(0, 0, 0, 0.72));
-  white-space: nowrap;
+  transition: transform 0.2s ease, filter 0.2s ease;
+}
+
+.title-card-trigger:hover {
+  transform: translateY(-1px) scale(1.025);
+  filter: drop-shadow(0 3px 20px rgba(255, 224, 130, 0.85)) drop-shadow(0 2px 6px rgba(0, 0, 0, 0.78));
+}
+
+.title-card-trigger:active {
+  transform: scale(0.985);
+}
+
+.title-card-trigger:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 4px;
 }
 
 /* Sleek Modern Music On/Off Toggle Switch */
 .music-switch {
   position: fixed;
-  top: 18px;
-  right: 20px;
+  top: max(18px, env(safe-area-inset-top));
+  right: max(20px, env(safe-area-inset-right));
   z-index: 20;
   display: inline-flex;
   align-items: center;
@@ -92,11 +170,15 @@ html, body {
 }
 
 .music-label {
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 600;
   letter-spacing: 0.02em;
   color: rgba(248, 250, 252, 0.9);
   min-width: 42px;
+  max-width: min(210px, 50vw);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .music-switch input {
@@ -135,35 +217,86 @@ html, body {
   transform: translateX(18px);
 }
 
-/* Bottom Face Toggle Figure Finder + Footer Stack */
+/* Bottom Face Toggle Figure Finder + Help Button + Footer Stack */
 .bottom-chrome {
   position: fixed;
-  bottom: 10px;
+  bottom: max(12px, env(safe-area-inset-bottom));
   left: 50%;
   transform: translateX(-50%);
   z-index: 20;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 7px;
-  max-width: calc(100vw - 20px);
+  gap: 2rem;
+  max-width: calc(100vw - 16px);
 }
 
-.finder-dock {
+.controls-row {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 6px;
+  justify-content: center;
+  gap: 10px;
   max-width: 100%;
 }
 
+.finder-dock {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* Outside Help "?" Button to the right of participants filter */
+.help-button {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid var(--glass-border);
+  background: var(--glass);
+  backdrop-filter: blur(16px);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
+  color: var(--gold);
+  font-family: inherit;
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 0.18s ease, border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+}
+
+.help-button:hover {
+  transform: translateY(-2px) scale(1.06);
+  border-color: rgba(245, 216, 142, 0.78);
+  background: rgba(16, 26, 52, 0.85);
+  box-shadow: 0 0 18px rgba(245, 216, 142, 0.36);
+}
+
+.help-button:active {
+  transform: scale(0.96);
+}
+
+.help-button:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
 .scene-caption {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
   padding: 5px 14px;
   border-radius: 999px;
   background: var(--glass);
   border: 1px solid rgba(245, 216, 142, 0.44);
   backdrop-filter: blur(14px);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 600;
   color: var(--gold);
   letter-spacing: 0.02em;
@@ -175,7 +308,7 @@ html, body {
 .scene-caption.hidden {
   opacity: 0;
   pointer-events: none;
-  transform: translateY(4px);
+  transform: translateX(-50%) translateY(4px);
 }
 
 .roster-strip {
@@ -189,7 +322,12 @@ html, body {
   backdrop-filter: blur(16px);
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
   overflow-x: auto;
+  scrollbar-width: none;
   max-width: 100%;
+}
+
+.roster-strip::-webkit-scrollbar {
+  display: none;
 }
 
 .roster-pill {
@@ -225,7 +363,7 @@ html, body {
 
 /* Footer */
 .site-footer {
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 500;
   letter-spacing: 0.02em;
   color: rgba(236, 243, 255, 0.78);
@@ -237,34 +375,399 @@ html, body {
 
 .footer-heart {
   color: #ef4444;
-  font-size: 13.5px;
+  font-size: 0.85rem;
   display: inline-block;
   margin: 0 2px;
   filter: drop-shadow(0 0 6px rgba(239, 68, 68, 0.75));
 }
 
+/* Shared Top-Layer Modal Base & Smooth Surge Entrance/Exit Animation */
+dialog.help-modal,
+dialog.postcard-modal {
+  margin: auto;
+  max-height: calc(100dvh - 36px);
+  overflow-y: auto;
+  user-select: text;
+  opacity: 0;
+  transition-property: opacity, transform, display, overlay;
+  transition-duration: 0.34s;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  transition-behavior: allow-discrete;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  dialog.help-modal {
+    transform: translateY(14px) scale(0.94);
+  }
+  dialog.postcard-modal {
+    transform: translateY(34px) scale(0.86) rotate(-1.5deg);
+  }
+}
+
+:is(dialog.help-modal[open], dialog.postcard-modal[open]):where(:not([data-closing])) {
+  opacity: 1;
+
+  @starting-style {
+    opacity: 0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    transform: translateY(0) scale(1) rotate(0deg);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  dialog.help-modal[open]:where(:not([data-closing])) {
+    @starting-style {
+      transform: translateY(14px) scale(0.94);
+    }
+  }
+  dialog.postcard-modal[open]:where(:not([data-closing])) {
+    @starting-style {
+      transform: translateY(34px) scale(0.86) rotate(-1.5deg);
+    }
+  }
+}
+
+dialog.help-modal:modal,
+dialog.postcard-modal:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.help-modal::backdrop,
+dialog.postcard-modal::backdrop {
+  background: rgba(2, 6, 18, 0);
+  backdrop-filter: blur(0px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+  transition-property: background-color, backdrop-filter, display, overlay;
+  transition-duration: 0.32s;
+  transition-timing-function: ease-out;
+  transition-behavior: allow-discrete;
+}
+
+:is(dialog.help-modal[open], dialog.postcard-modal[open]):where(:not([data-closing]))::backdrop {
+  background: rgba(2, 6, 18, 0.68);
+  backdrop-filter: blur(8px);
+
+  @starting-style {
+    background: rgba(2, 6, 18, 0);
+    backdrop-filter: blur(0px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  dialog.help-modal,
+  dialog.postcard-modal,
+  dialog.help-modal::backdrop,
+  dialog.postcard-modal::backdrop {
+    transition-duration: 0.1s;
+  }
+}
+
+/* Centered Native Modal Dialog for User Actions */
+dialog.help-modal {
+  width: min(480px, calc(100vw - 32px));
+  padding: 26px 26px 24px;
+  border-radius: 22px;
+  border: 1px solid rgba(245, 216, 142, 0.35);
+  background: linear-gradient(180deg, rgba(13, 22, 46, 0.94) 0%, rgba(7, 13, 30, 0.96) 100%);
+  color: var(--cream);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.06) inset;
+  backdrop-filter: blur(22px);
+}
+
+dialog.help-modal[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Festive Vintage-Modern Christmas Postcard Modal */
+dialog.postcard-modal {
+  width: min(560px, calc(100vw - 28px));
+  padding: 10px;
+  border: 0;
+  border-radius: 20px;
+  background:
+    repeating-linear-gradient(
+      -45deg,
+      #b91c1c 0px,
+      #b91c1c 14px,
+      #f8f1e1 14px,
+      #f8f1e1 24px,
+      #166534 24px,
+      #166534 38px,
+      #f8f1e1 38px,
+      #f8f1e1 48px
+    );
+  box-shadow: 0 28px 72px rgba(0, 0, 0, 0.72), 0 0 36px rgba(245, 216, 142, 0.28);
+}
+
+dialog.postcard-modal[open] {
+  display: block;
+}
+
+.postcard-frame {
+  position: relative;
+  border-radius: 13px;
+  padding: 26px 30px 26px;
+  background:
+    radial-gradient(circle at 12% 10%, rgba(245, 216, 142, 0.24), transparent 46%),
+    radial-gradient(circle at 90% 90%, rgba(185, 28, 28, 0.08), transparent 44%),
+    linear-gradient(155deg, #fffdf7 0%, #f9f0dd 56%, #f3e4c6 100%);
+  color: #3a2618;
+  border: 1px solid rgba(180, 134, 62, 0.42);
+  box-shadow: inset 0 0 0 4px rgba(255, 253, 247, 0.8), inset 0 0 0 5px rgba(180, 134, 62, 0.24);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.modal-close-btn.postcard-close-btn {
+  top: 12px;
+  right: 12px;
+  border-color: rgba(122, 62, 34, 0.36);
+  background: rgba(122, 62, 34, 0.11);
+  color: #6b2416;
+}
+
+.modal-close-btn.postcard-close-btn:hover {
+  background: rgba(185, 28, 28, 0.18);
+  border-color: rgba(185, 28, 28, 0.62);
+  color: #991b1b;
+}
+
+.postcard-top {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-right: 40px;
+}
+
+.postcard-stamp {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #991b1b, #7f1d1d);
+  color: #fef3c7;
+  border: 2px dashed rgba(254, 243, 199, 0.72);
+  box-shadow: 0 3px 10px rgba(127, 29, 29, 0.25);
+}
+
+.stamp-icon {
+  font-size: 1.15rem;
+  line-height: 1;
+}
+
+.stamp-year {
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.postcard-postmark {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(122, 62, 34, 0.34);
+  color: rgba(122, 62, 34, 0.62);
+  font-size: 0.56rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 1.3;
+  transform: rotate(-10deg);
+}
+
+.postcard-title {
+  font-family: "Mountains of Christmas", "Great Vibes", Georgia, serif;
+  font-size: clamp(1.75rem, 1.25rem + 2vw, 2.4rem);
+  font-weight: 700;
+  line-height: 1.1;
+  color: #9e1b22;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.8);
+  text-align: center;
+}
+
+.postcard-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #b8862d;
+  font-size: 0.85rem;
+}
+
+.postcard-divider::before,
+.postcard-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(184, 134, 45, 0.55), transparent);
+}
+
+.postcard-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 0.96rem;
+  line-height: 1.65;
+  color: #3f2b1d;
+}
+
+.postcard-signature {
+  margin-top: 6px;
+  padding-top: 10px;
+  border-top: 1px dashed rgba(154, 114, 58, 0.35);
+  font-family: "Great Vibes", Georgia, cursive;
+  font-size: clamp(1.28rem, 4.8vw, 1.65rem);
+  color: #8f1d24;
+  text-align: right;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.modal-close-btn {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--cream);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.18s ease;
+}
+
+.modal-close-btn:hover {
+  background: rgba(245, 216, 142, 0.18);
+  border-color: rgba(245, 216, 142, 0.65);
+  color: var(--gold);
+  transform: scale(1.06);
+}
+
+.modal-close-btn:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.help-modal-title {
+  font-family: "Mountains of Christmas", "Great Vibes", Georgia, serif;
+  font-size: clamp(1.45rem, 1.1rem + 1.4vw, 1.85rem);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--gold);
+  padding-right: 36px;
+  line-height: 1.15;
+}
+
+.help-action-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.help-action-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.action-icon {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: rgba(245, 216, 142, 0.12);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.95rem;
+  margin-top: 1px;
+}
+
+.help-action-list strong {
+  display: block;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #fff6dc;
+  margin-bottom: 2px;
+}
+
+.help-action-list p {
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: rgba(226, 236, 252, 0.82);
+}
+
 @media (max-width: 720px) {
   .page-header {
-    top: 54px;
+    top: max(54px, calc(env(safe-area-inset-top) + 46px));
     width: calc(100vw - 24px);
   }
   .christmas-title {
-    font-size: clamp(26px, 7.5vw, 36px);
+    font-size: clamp(1.625rem, 1rem + 4.5vw, 2.25rem);
   }
   .music-switch {
-    top: 10px;
-    right: 12px;
+    top: max(10px, env(safe-area-inset-top));
+    right: max(12px, env(safe-area-inset-right));
     padding: 6px 12px;
   }
   .bottom-chrome {
-    bottom: 8px;
-    gap: 5px;
+    bottom: max(10px, env(safe-area-inset-bottom));
+    gap: 2rem;
+  }
+  .controls-row {
+    gap: 6px;
+  }
+  .roster-strip {
+    gap: 4px;
+    padding: 5px 7px;
   }
   .roster-pill {
-    width: 32px;
-    height: 32px;
+    width: clamp(26px, 7vw, 32px);
+    height: clamp(26px, 7vw, 32px);
+  }
+  .help-button {
+    width: 36px;
+    height: 36px;
+    font-size: 1rem;
+  }
+  dialog.help-modal {
+    padding: 20px 18px 18px;
+  }
+  dialog.postcard-modal {
+    padding: 8px;
+  }
+  .postcard-frame {
+    padding: 20px 18px 20px;
+  }
+  .postcard-body {
+    font-size: 0.9rem;
+    line-height: 1.58;
   }
   .site-footer {
-    font-size: 11px;
+    font-size: 0.6875rem;
   }
 }

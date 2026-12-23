@@ -1,6 +1,7 @@
 import { FRIENDS } from './data/friends.js';
 import { SnowGlobeScene } from './three/snowGlobeScene.js';
 import { ChristmasAudioEngine } from './audio/christmasAudio.js';
+import { createCrescentMoonDataUrl } from './three/textures.js';
 
 const canvas = document.getElementById('globeCanvas');
 const musicSwitch = document.getElementById('musicSwitch');
@@ -8,7 +9,7 @@ const musicLabel = document.getElementById('musicLabel');
 const rosterEl = document.getElementById('friendRoster');
 const sceneCaption = document.getElementById('sceneCaption');
 
-// --- Famous Christmas Classics Audio (On/Off Toggle Switch) ---
+// --- Famous Christmas Classics Audio (Off by default with toggle switch) ---
 const audio = new ChristmasAudioEngine((trackTitle, isPlaying) => {
   musicSwitch.checked = isPlaying;
   musicSwitch.setAttribute('aria-checked', String(isPlaying));
@@ -19,13 +20,127 @@ musicSwitch.addEventListener('change', () => {
   audio.toggle();
 });
 
-// --- Modern 3D Snow Globe (Click/Tap Globe to Shake) ---
+// --- Progressive-Enhancement Fallbacks for Native Modal Dialogs (<dialog>) ---
+let supportsDisplayTransition;
+function canTransitionDisplay() {
+  if (supportsDisplayTransition !== undefined) return supportsDisplayTransition;
+  if (!window.CSS?.supports?.('transition-behavior', 'allow-discrete') || !document.body) {
+    return false;
+  }
+  const probe = document.createElement('div');
+  probe.style.cssText = 'transition: display 1s allow-discrete !important; display: block;';
+  document.body.appendChild(probe);
+  getComputedStyle(probe).display;
+  probe.style.display = 'none';
+  supportsDisplayTransition = getComputedStyle(probe).display === 'block';
+  probe.remove();
+  return supportsDisplayTransition;
+}
+
+function supportsTopLayerExit() {
+  return Boolean(window.CSS?.supports?.('overlay', 'auto') && canTransitionDisplay());
+}
+
+async function closeDialogSmoothly(dialog) {
+  if (!dialog || !dialog.open) return;
+  if (!supportsTopLayerExit()) {
+    dialog.setAttribute('data-closing', '');
+    const animations = dialog.getAnimations({ subtree: true });
+    if (animations.length > 0) {
+      await Promise.race([
+        Promise.allSettled(animations.map((a) => a.finished)),
+        new Promise((r) => setTimeout(r, 1200))
+      ]);
+    }
+    if (!dialog.hasAttribute('data-closing')) return;
+    dialog.removeAttribute('data-closing');
+  }
+  dialog.close();
+}
+
+function setupModalDialog({ dialogId, openBtnId, closeBtnId, onOpen }) {
+  const dialog = document.getElementById(dialogId);
+  const openBtn = document.getElementById(openBtnId);
+  const closeBtn = document.getElementById(closeBtnId);
+  if (!dialog) return;
+
+  if (onOpen) {
+    openBtn?.addEventListener('click', () => onOpen());
+  }
+
+  // Fallback for browsers without Invoker Commands (command / commandfor)
+  if (!('commandForElement' in HTMLButtonElement.prototype)) {
+    openBtn?.addEventListener('click', () => {
+      if (!dialog.open) dialog.showModal();
+    });
+    closeBtn?.addEventListener('click', () => closeDialogSmoothly(dialog));
+  } else if (!supportsTopLayerExit()) {
+    closeBtn?.addEventListener('click', (e) => {
+      e.preventDefault();
+      closeDialogSmoothly(dialog);
+    });
+  }
+
+  // Animate Esc / cancel exit when browser lacks overlay + discrete display transition
+  if (!supportsTopLayerExit()) {
+    dialog.addEventListener('cancel', (e) => {
+      e.preventDefault();
+      closeDialogSmoothly(dialog);
+    });
+  }
+
+  // Fallback for browsers without <dialog closedby="any"> (e.g. Safari)
+  if (!('closedBy' in HTMLDialogElement.prototype)) {
+    const isOutside = (e) => {
+      const r = dialog.getBoundingClientRect();
+      return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+    };
+    let pressedOutside = false;
+    dialog.addEventListener('pointerdown', (e) => {
+      pressedOutside = isOutside(e);
+    });
+    dialog.addEventListener('pointerup', (e) => {
+      if (pressedOutside && isOutside(e)) closeDialogSmoothly(dialog);
+    });
+  }
+}
+
+setupModalDialog({
+  dialogId: 'helpModal',
+  openBtnId: 'helpBtn',
+  closeBtnId: 'helpModalClose'
+});
+
+setupModalDialog({
+  dialogId: 'postcardModal',
+  openBtnId: 'titleCardBtn',
+  closeBtnId: 'postcardClose',
+  onOpen: () => audio.playSelectChime()
+});
+
+// --- Modern 3D Snow Globe (Double-Click/Tap Globe to Shake · Click Moon to Reset) ---
 const globe = new SnowGlobeScene(canvas, {
   onShakeTriggered(isUserGesture) {
     if (isUserGesture) {
       audio.playSleighBells();
     }
+  },
+  onReset() {
+    updateFinderState(null);
+    audio.playSelectChime();
   }
+});
+
+// --- Crescent Moon Reset Button (always visible beside title; resets globe to initial view) ---
+const moonResetBtn = document.getElementById('moonResetBtn');
+const moonResetImg = document.getElementById('moonResetImg');
+if (moonResetImg) {
+  moonResetImg.src = createCrescentMoonDataUrl();
+}
+moonResetBtn?.addEventListener('click', () => {
+  globe.resetCamera();
+  updateFinderState(null);
+  audio.playSelectChime();
 });
 
 // --- Bottom 8-Face Toggle Figure Finder ---

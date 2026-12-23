@@ -13,12 +13,33 @@
   <!-- Full-Viewport 3D Snow Globe (Click/Tap Globe to Shake · Drag to Spin 360°) -->
   <canvas id="globeCanvas"></canvas>
 
-  <!-- Festive Gold Christmas Title -->
+  <!-- Festive Gold Christmas Title (Click/Tap to open Christmas Postcard) + Moon Reset Button -->
   <header class="page-header">
-    <h1 class="christmas-title">Feliz Natal, Reguilas!</h1>
+    <div class="header-inner">
+      <button
+        id="moonResetBtn"
+        class="moon-reset-btn"
+        type="button"
+        aria-label="Repor vista inicial do globo"
+        title="Repor vista inicial"
+      >
+        <img id="moonResetImg" alt="" aria-hidden="true" />
+      </button>
+      <h1 class="christmas-title">
+        <button
+          id="titleCardBtn"
+          class="title-card-trigger"
+          type="button"
+          command="show-modal"
+          commandfor="postcardModal"
+          aria-label="Feliz Natal, Reguilas! — Abrir postal de Natal"
+          title="Abrir postal de Natal"
+        >Feliz Natal, Reguilas!</button>
+      </h1>
+    </div>
   </header>
 
-  <!-- Minimalist Top-Right Music On/Off Toggle Switch -->
+  <!-- Minimalist Top-Right Music On/Off Toggle Switch (Off by default) -->
   <label class="music-switch" aria-label="Toggle Christmas Music">
     <span class="music-label" id="musicLabel">Music</span>
     <input id="musicSwitch" type="checkbox" role="switch" aria-checked="false" />
@@ -27,16 +48,113 @@
     </span>
   </label>
 
-  <!-- Bottom Face Toggle Figure Finder + Footer -->
+  <!-- Bottom Face Toggle Figure Finder + Help Button + Footer -->
   <div class="bottom-chrome">
-    <nav class="finder-dock" aria-label="Find a friend in the snow globe">
-      <div id="sceneCaption" class="scene-caption hidden" aria-live="polite"></div>
-      <div id="friendRoster" class="roster-strip"></div>
-    </nav>
+    <div class="controls-row">
+      <nav class="finder-dock" aria-label="Find a friend in the snow globe">
+        <div id="sceneCaption" class="scene-caption hidden" aria-live="polite"></div>
+        <div id="friendRoster" class="roster-strip"></div>
+      </nav>
+      <button
+        id="helpBtn"
+        class="help-button"
+        type="button"
+        command="show-modal"
+        commandfor="helpModal"
+        aria-label="Mostrar ações disponíveis na página"
+        title="Como interagir"
+      >?</button>
+    </div>
     <footer class="site-footer">
       Made with <span class="footer-heart" aria-label="love">♥</span> by Matias © 2026
     </footer>
   </div>
+
+  <!-- Centered Help Modal (Português de Portugal — ações agrupadas por alvo) -->
+  <dialog id="helpModal" class="help-modal" closedby="any" aria-labelledby="helpModalTitle">
+    <button
+      id="helpModalClose"
+      class="modal-close-btn"
+      type="button"
+      command="close"
+      commandfor="helpModal"
+      aria-label="Fechar janela de ajuda"
+      autofocus
+    >✕</button>
+    <h1 id="helpModalTitle" class="help-modal-title">Como Explorar o Globo de Neve</h1>
+    <ul class="help-action-list">
+      <li>
+        <span class="action-icon" aria-hidden="true">❄️</span>
+        <div>
+          <strong>Globo — Agitar a neve</strong>
+          <p>Faz duplo clique ou duplo toque no globo, arrasta rapidamente para os lados ou abana o telemóvel/tablet para criar uma tempestade de neve e ouvir os sinos.</p>
+        </div>
+      </li>
+      <li>
+        <span class="action-icon" aria-hidden="true">🌀</span>
+        <div>
+          <strong>Globo — Rodar &amp; Zoom</strong>
+          <p>Arrasta para rodar em 360° e explorar todos os detalhes; usa o scroll ou o gesto de pinça para aproximar e afastar. Clica na lua para repor a vista inicial.</p>
+        </div>
+      </li>
+      <li>
+        <span class="action-icon" aria-hidden="true">🧑‍🎄</span>
+        <div>
+          <strong>Participantes</strong>
+          <p>Clica ou toca numa fotografia em baixo para focar esse amigo (incluindo o Zé no trenó do Pai Natal). Toca novamente para voltar à vista geral.</p>
+        </div>
+      </li>
+      <li>
+        <span class="action-icon" aria-hidden="true">✉️</span>
+        <div>
+          <strong>Postal de Natal &amp; Música</strong>
+          <p>Clica ou toca em «Feliz Natal, Reguilas!» para abrir o postal de Natal. Usa o interruptor no canto superior direito para ligar ou desligar a música natalícia.</p>
+        </div>
+      </li>
+    </ul>
+  </dialog>
+
+  <!-- Centered Christmas Postcard Modal (triggered by clicking/tapping the title) -->
+  <dialog id="postcardModal" class="postcard-modal" closedby="any" aria-labelledby="postcardTitle">
+    <div class="postcard-frame">
+      <button
+        id="postcardClose"
+        class="modal-close-btn postcard-close-btn"
+        type="button"
+        command="close"
+        commandfor="postcardModal"
+        aria-label="Fechar postal de Natal"
+        autofocus
+      >✕</button>
+
+      <div class="postcard-top">
+        <div class="postcard-stamp" aria-hidden="true">
+          <span class="stamp-icon">🎄</span>
+          <span class="stamp-year">NATAL 2026</span>
+        </div>
+        <div class="postcard-postmark" aria-hidden="true">
+          <span>PORTUGAL</span>
+          <span>25 · DEZ</span>
+        </div>
+      </div>
+
+      <h1 id="postcardTitle" class="postcard-title">Caros Amigos,</h1>
+
+      <div class="postcard-divider" aria-hidden="true">
+        <span>✦</span>
+      </div>
+
+      <!-- Mensagem personalizada de Natal -->
+      <div class="postcard-body">
+        <p>Atravessámos décadas sempre presentes, nos dias que brilharam e nos que pesaram mais</p>
+        <p>Que sorte boa celebrar os Cinquenta e o Natal juntos — leves de juízo e de coração cheio</p>
+        <p>As nossas diferenças nunca foram distância, mas a ponte bonita que nos une</p>
+        <p>Boas Festas e que esta amizade rara continue por muitos e bons anos</p>
+      </div>
+
+      <p class="postcard-signature">Abraço e beijinhos para Todos!</p>
+    </div>
+  </dialog>
 
   <script type="module" src="./src/main.js"></script>
 </body>

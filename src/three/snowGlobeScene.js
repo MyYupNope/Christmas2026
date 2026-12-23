@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { FRIENDS } from '../data/friends.js';
-import { createSnowflakeSprite, createBlizzardPuffSprite, createCrescentMoonSprite } from './textures.js';
+import { createSnowflakeSprite, createBlizzardPuffSprite } from './textures.js';
 import { createActionFigure, createPlaymobilElf, createPlaymobilSanta } from './actionFigures.js';
 import { createFestiveRedBase } from './festiveBase.js';
 
@@ -598,9 +598,10 @@ function createDroppedGift(colorIdx = 0) {
  * Modern 3D Snow Globe Scene Controller
  */
 export class SnowGlobeScene {
-  constructor(canvas, { onShakeTriggered }) {
+  constructor(canvas, { onShakeTriggered, onReset } = {}) {
     this.canvas = canvas;
     this.onShakeTriggered = onShakeTriggered || (() => {});
+    this.onReset = onReset || (() => {});
 
     this.figures = [];
     this.treeOrnaments = [];
@@ -621,24 +622,141 @@ export class SnowGlobeScene {
     this.clock = new THREE.Clock();
     this.targetCamPos = null;
     this.targetLookAt = null;
-    this.defaultLookAt = new THREE.Vector3(0, -0.28, 0);
-    this.defaultCamPos = this.computeDefaultCamPos();
+    this.userInteracted = false;
+    this.globeBoundPoints = this.buildGlobeBoundsPoints();
+    this.framingCam = new THREE.PerspectiveCamera(39, 1, 0.1, 100);
+    this.defaultLookAt = new THREE.Vector3(0, 0.24, 0);
+    this.defaultCamPos = new THREE.Vector3(0, 1.65, 10.0);
 
     this.initScene();
     this.buildBackdropStars();
     this.buildModernGlobeAssembly();
     this.buildSnowSystem();
+    this.refreshInitialFraming(true);
     this.bindInteractions();
     this.animate();
   }
 
-  computeDefaultCamPos() {
+  /**
+   * Precomputes exact 3D outer silhouette sample points of the glass dome + flared red base
+   * so initial framing maintains crisp 2-font-size margins on any screen size.
+   */
+  buildGlobeBoundsPoints() {
+    const pts = [];
+    const domeR = GLOBE_RADIUS + 0.014;
+    const domeY = 0.24;
+
+    // YZ meridian of glass dome (captures exact top & front/back silhouette under camera pitch)
+    for (let i = 0; i <= 36; i++) {
+      const a = -Math.PI * 0.68 + (i / 36) * Math.PI * 1.36;
+      pts.push(new THREE.Vector3(0, domeY + Math.cos(a) * domeR, Math.sin(a) * domeR));
+    }
+    // XY meridian of glass dome (captures exact left/right silhouette)
+    for (let i = 0; i <= 24; i++) {
+      const a = -Math.PI * 0.68 + (i / 24) * Math.PI * 1.36;
+      pts.push(new THREE.Vector3(Math.sin(a) * domeR, domeY + Math.cos(a) * domeR, 0));
+    }
+    // Flared red base bottom rings & front ornament relief envelope
+    const baseRings = [
+      { y: -2.20, r: 2.60 },
+      { y: -2.14, r: 2.67 },
+      { y: -1.80, r: 2.66 }
+    ];
+    for (const ring of baseRings) {
+      for (let i = 0; i < 24; i++) {
+        const a = (i / 24) * Math.PI * 2;
+        pts.push(new THREE.Vector3(Math.sin(a) * ring.r, ring.y, Math.cos(a) * ring.r));
+      }
+    }
+    return pts;
+  }
+
+  /**
+   * Computes exact default camera distance & vertical aim so the snow globe sits between
+   * the top title and bottom controls with 2 font-size (2rem) spacing on PC, tablet & mobile.
+   */
+  computeDefaultFraming(width, height) {
+    const w = Math.max(1, width);
+    const h = Math.max(1, height);
+    const rootFontSize = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    const gapPx = rootFontSize * 2;
+
+    const titleEl = document.querySelector('.christmas-title') || document.querySelector('.page-header');
+    const controlsEl = document.querySelector('.controls-row') || document.querySelector('.roster-strip') || document.querySelector('.bottom-chrome');
+    const headerBottom = titleEl ? titleEl.getBoundingClientRect().bottom : 68;
+    const bottomTop = controlsEl ? controlsEl.getBoundingClientRect().top : h - 96;
+
+    const desiredTop = headerBottom + gapPx;
+    const desiredBottom = bottomTop - gapPx;
+    const desiredHeight = Math.max(110, desiredBottom - desiredTop);
+    const desiredCenterY = (desiredTop + desiredBottom) * 0.5;
+    const horizMargin = Math.max(12, Math.min(28, w * 0.035));
+    const desiredMaxWidth = Math.max(110, w - horizMargin * 2);
+
+    const pitch = 0.145; // Gentle elevated angle (~8.3°) into the winter diorama
+    const sinP = Math.sin(pitch);
+    const cosP = Math.cos(pitch);
+    const tanHalfFov = Math.tan(THREE.MathUtils.degToRad(39) / 2);
+
+    this.framingCam.fov = 39;
+    this.framingCam.aspect = w / h;
+    this.framingCam.updateProjectionMatrix();
+
+    let dist = 9.8;
+    let targetY = 0.25;
+    const v = new THREE.Vector3();
+
+    for (let iter = 0; iter < 18; iter++) {
+      this.framingCam.position.set(0, targetY + dist * sinP, dist * cosP);
+      this.framingCam.lookAt(0, targetY, 0);
+      this.framingCam.updateMatrixWorld(true);
+
+      let minX = Infinity;
+      let maxX = -Infinity;
+      let minY = Infinity;
+      let maxY = -Infinity;
+      for (const pt of this.globeBoundPoints) {
+        v.copy(pt).project(this.framingCam);
+        const sx = (v.x * 0.5 + 0.5) * w;
+        const sy = (-v.y * 0.5 + 0.5) * h;
+        if (sx < minX) minX = sx;
+        if (sx > maxX) maxX = sx;
+        if (sy < minY) minY = sy;
+        if (sy > maxY) maxY = sy;
+      }
+
+      const curHeight = Math.max(1, maxY - minY);
+      const curWidth = Math.max(1, maxX - minX);
+      const curCenterY = (minY + maxY) * 0.5;
+
+      const scale = Math.max(curHeight / desiredHeight, curWidth / desiredMaxWidth);
+      dist = THREE.MathUtils.clamp(dist * (0.15 + 0.85 * scale), 4.4, 24.0);
+
+      const worldPerPx = (2 * dist * tanHalfFov) / h;
+      const deltaPx = curCenterY - desiredCenterY;
+      targetY -= deltaPx * worldPerPx * 0.85;
+    }
+
+    const camPos = new THREE.Vector3(0, targetY + dist * sinP, dist * cosP);
+    const lookAt = new THREE.Vector3(0, targetY, 0);
+    return { camPos, lookAt, dist };
+  }
+
+  refreshInitialFraming(applyToCamera = false) {
     const w = this.canvas.clientWidth || window.innerWidth;
     const h = this.canvas.clientHeight || window.innerHeight;
-    const aspect = w / Math.max(1, h);
-    // Slightly pull back so the festive gold title & footer frame the snow globe cleanly
-    const z = aspect < 1.05 ? 10.4 / Math.max(0.62, aspect / 1.05) : 10.3;
-    return new THREE.Vector3(0, 1.32, z);
+    const { camPos, lookAt, dist } = this.computeDefaultFraming(w, h);
+    this.defaultCamPos.copy(camPos);
+    this.defaultLookAt.copy(lookAt);
+
+    if (this.controls) {
+      this.controls.maxDistance = Math.max(13.5, dist * 1.45);
+    }
+    if (applyToCamera || (!this.userInteracted && this.selectedId === null)) {
+      this.camera.position.copy(this.defaultCamPos);
+      this.controls.target.copy(this.defaultLookAt);
+      this.controls.update();
+    }
   }
 
   initScene() {
@@ -739,18 +857,6 @@ export class SnowGlobeScene {
       this.starSkyGroup.add(pts);
       this.starLayers.push({ pts, mat, ...cfg });
     }
-
-    // Seamless glowing transparent crescent moon high in the starry night sky!
-    const moonSprite = new THREE.Sprite(
-      new THREE.SpriteMaterial({
-        map: createCrescentMoonSprite(),
-        transparent: true,
-        depthWrite: false
-      })
-    );
-    moonSprite.position.set(-7.2, 5.4, -17.0);
-    moonSprite.scale.set(3.2, 3.2, 1);
-    this.scene.add(moonSprite);
 
     // Subtle shooting star streaking gracefully across the starry sky from time to time
     const trailPts = [new THREE.Vector3(0, 0, 0), new THREE.Vector3(-1.8, 0.65, 0)];
@@ -1234,6 +1340,7 @@ export class SnowGlobeScene {
   resetCamera() {
     this.selectedId = null;
     this.trackingElf = false;
+    this.userInteracted = false;
     for (const fig of this.figures) {
       fig.userData.glowRing.material.opacity = 0.0;
     }
@@ -1249,16 +1356,23 @@ export class SnowGlobeScene {
     let dragReversals = 0;
     let lastDragDir = 0;
     let lastShakeTime = 0;
+    let lastTapTime = 0;
+    let lastTapPos = { x: 0, y: 0 };
 
     this.canvas.addEventListener('pointerdown', (e) => {
       downPos = { x: e.clientX, y: e.clientY };
       lastDragX = e.clientX;
       dragReversals = 0;
       lastDragDir = 0;
+      this.userInteracted = true;
       this.trackingElf = false;
       this.targetCamPos = null;
       this.targetLookAt = null;
     });
+
+    this.canvas.addEventListener('wheel', () => {
+      this.userInteracted = true;
+    }, { passive: true });
 
     // Vigorous left-right drag wiggle also shakes the globe
     this.canvas.addEventListener('pointermove', (e) => {
@@ -1280,10 +1394,14 @@ export class SnowGlobeScene {
       }
     });
 
-    // Clicking or tapping directly on the snow globe activates the shake + snow effect!
+    // Double-clicking or double-tapping directly on the snow globe activates the shake + snow effect!
     this.canvas.addEventListener('pointerup', (e) => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
       const moved = Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y);
-      if (moved > 8) return; // Was a 360° orbit drag, not a tap
+      if (moved > 10) {
+        lastTapTime = 0;
+        return; // Was a 360° orbit drag, not a tap
+      }
 
       const rect = this.canvas.getBoundingClientRect();
       pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
@@ -1291,19 +1409,45 @@ export class SnowGlobeScene {
 
       raycaster.setFromCamera(pointer, this.camera);
       const hits = raycaster.intersectObjects(this.globeRoot.children, true);
-      if (hits.length > 0) {
+      if (hits.length === 0) {
+        lastTapTime = 0;
+        return;
+      }
+
+      const now = performance.now();
+      const tapDist = Math.hypot(e.clientX - lastTapPos.x, e.clientY - lastTapPos.y);
+      if (now - lastTapTime <= 380 && tapDist <= 38) {
+        lastTapTime = 0;
         this.shake(1.25, true);
+      } else {
+        lastTapTime = now;
+        lastTapPos = { x: e.clientX, y: e.clientY };
       }
     });
 
-    window.addEventListener('resize', () => {
+    const handleLayoutUpdate = () => {
       const w = this.canvas.clientWidth || window.innerWidth;
       const h = this.canvas.clientHeight || window.innerHeight;
-      this.defaultCamPos = this.computeDefaultCamPos();
-      this.camera.aspect = w / h;
+      this.camera.aspect = w / Math.max(1, h);
       this.camera.updateProjectionMatrix();
       this.renderer.setSize(w, h, false);
-    });
+      this.refreshInitialFraming(false);
+    };
+
+    window.addEventListener('resize', handleLayoutUpdate);
+
+    // Re-frame once the roster strip is populated & web fonts finish loading
+    requestAnimationFrame(() => this.refreshInitialFraming(false));
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => this.refreshInitialFraming(false));
+    }
+    if (typeof ResizeObserver !== 'undefined') {
+      this.uiObserver = new ResizeObserver(() => this.refreshInitialFraming(false));
+      const headerEl = document.querySelector('.page-header');
+      const bottomEl = document.querySelector('.bottom-chrome');
+      if (headerEl) this.uiObserver.observe(headerEl);
+      if (bottomEl) this.uiObserver.observe(bottomEl);
+    }
   }
 
   animate() {
