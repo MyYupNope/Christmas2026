@@ -13,7 +13,7 @@ const sceneCaption = document.getElementById('sceneCaption');
 const audio = new ChristmasAudioEngine((trackTitle, isPlaying) => {
   musicSwitch.checked = isPlaying;
   musicSwitch.setAttribute('aria-checked', String(isPlaying));
-  musicLabel.textContent = isPlaying ? `🎵 ${trackTitle}` : 'Music';
+  musicLabel.textContent = isPlaying ? `🎵 ${trackTitle}` : 'Música';
 });
 
 musicSwitch.addEventListener('change', () => {
@@ -124,10 +124,6 @@ const globe = new SnowGlobeScene(canvas, {
     if (isUserGesture) {
       audio.playSleighBells();
     }
-  },
-  onReset() {
-    updateFinderState(null);
-    audio.playSelectChime();
   }
 });
 
@@ -143,7 +139,7 @@ moonResetBtn?.addEventListener('click', () => {
   audio.playSelectChime();
 });
 
-// --- Bottom 8-Face Toggle Figure Finder ---
+// --- Bottom 9-Face Toggle Figure Finder ---
 function updateFinderState(activeFriend) {
   const activeId = activeFriend ? activeFriend.id : null;
   rosterEl.querySelectorAll('.roster-pill').forEach((el) => {
@@ -164,7 +160,7 @@ for (const friend of FRIENDS) {
   const pill = document.createElement('button');
   pill.className = 'roster-pill';
   pill.dataset.friendId = friend.id;
-  pill.setAttribute('aria-label', `Find ${friend.name}`);
+  pill.setAttribute('aria-label', `Encontrar ${friend.name}`);
   pill.setAttribute('aria-pressed', 'false');
   pill.title = `${friend.name} — ${friend.sceneLabel}`;
   pill.innerHTML = `<img src="./faces/toy-face-${friend.id}.jpg" alt="${friend.name}" />`;
@@ -176,9 +172,12 @@ for (const friend of FRIENDS) {
   rosterEl.appendChild(pill);
 }
 
-// --- Silent Mobile Physical Shake Support ---
+// --- Mobile Physical Shake Support (Android + iOS Safari Permission) ---
 let lastAccelShake = 0;
-if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission !== 'function') {
+let motionBound = false;
+function bindDeviceMotionShake() {
+  if (motionBound) return;
+  motionBound = true;
   window.addEventListener('devicemotion', (event) => {
     const acc = event.accelerationIncludingGravity || event.acceleration;
     if (!acc) return;
@@ -189,6 +188,21 @@ if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.request
       globe.shake(1.3, true);
     }
   });
+}
+
+if (typeof DeviceMotionEvent !== 'undefined') {
+  if (typeof DeviceMotionEvent.requestPermission === 'function') {
+    const requestMotionOnce = () => {
+      DeviceMotionEvent.requestPermission()
+        .then((state) => {
+          if (state === 'granted') bindDeviceMotionShake();
+        })
+        .catch(() => {});
+    };
+    canvas.addEventListener('pointerdown', requestMotionOnce, { once: true, passive: true });
+  } else {
+    bindDeviceMotionShake();
+  }
 }
 
 // Gentle silent snowfall swirl on initial load

@@ -402,7 +402,14 @@ const GIFT_PALETTES = [
   [0x229954, 0xfff3d1], // emerald & cream
   [0x2e86de, 0xf6d478], // winter blue & gold
   [0xf39c12, 0xc0392b], // golden amber & red
-  [0x9b59b6, 0xfef08a]  // festive plum & gold
+  [0x9b59b6, 0xfef08a], // festive plum & gold
+  [0xe84393, 0xfff5e6], // berry pink & snow cream
+  [0x00a896, 0xf6d478], // frost teal & champagne gold
+  [0xe17055, 0xfff7d6], // warm coral & ivory
+  [0x1b7a43, 0xe63946], // holly green & ruby red
+  [0xf8fafc, 0xd62828], // snow white & crimson
+  [0x3b4cca, 0xe2e8f0], // midnight sapphire & silver
+  [0xff6b6b, 0xffe66d]  // candy red & butter gold
 ];
 
 /**
@@ -599,24 +606,41 @@ function createSantaSleigh(elfFriend) {
   return group;
 }
 
+// Shared geometries & cached palette materials for dropped presents (zero WebGL leaks on retirement)
+let sharedGiftAssets = null;
+function getSharedGiftAssets() {
+  if (sharedGiftAssets) return sharedGiftAssets;
+  const s = 0.125;
+  sharedGiftAssets = {
+    boxGeo: new THREE.BoxGeometry(s, s * 0.92, s),
+    r1Geo: new THREE.BoxGeometry(s + 0.008, s * 0.96, 0.024),
+    r2Geo: new THREE.BoxGeometry(0.024, s * 0.96, s + 0.008),
+    loopGeo: new THREE.TorusGeometry(0.024, 0.008, 8, 12),
+    materials: GIFT_PALETTES.map(([boxCol, ribCol]) => ({
+      boxMat: new THREE.MeshPhysicalMaterial({ color: boxCol, roughness: 0.28, clearcoat: 0.55 }),
+      ribMat: new THREE.MeshPhysicalMaterial({ color: ribCol, roughness: 0.25, metalness: 0.35, clearcoat: 0.5 })
+    }))
+  };
+  return sharedGiftAssets;
+}
+
 /**
  * Builds a cute miniature glossy wrapped Christmas present dropped directly from Elf Friend #9's hand!
  */
 function createDroppedGift(colorIdx = 0) {
-  const [boxCol, ribCol] = GIFT_PALETTES[colorIdx % GIFT_PALETTES.length];
-  const boxMat = new THREE.MeshPhysicalMaterial({ color: boxCol, roughness: 0.28, clearcoat: 0.55 });
-  const ribMat = new THREE.MeshPhysicalMaterial({ color: ribCol, roughness: 0.25, metalness: 0.35, clearcoat: 0.5 });
+  const assets = getSharedGiftAssets();
+  const { boxMat, ribMat } = assets.materials[colorIdx % assets.materials.length];
 
   const gift = new THREE.Group();
   const s = 0.125;
-  const box = new THREE.Mesh(new THREE.BoxGeometry(s, s * 0.92, s), boxMat);
+  const box = new THREE.Mesh(assets.boxGeo, boxMat);
   box.castShadow = true;
-  const r1 = new THREE.Mesh(new THREE.BoxGeometry(s + 0.008, s * 0.96, 0.024), ribMat);
-  const r2 = new THREE.Mesh(new THREE.BoxGeometry(0.024, s * 0.96, s + 0.008), ribMat);
+  const r1 = new THREE.Mesh(assets.r1Geo, ribMat);
+  const r2 = new THREE.Mesh(assets.r2Geo, ribMat);
   gift.add(box, r1, r2);
 
   for (const side of [-1, 1]) {
-    const loop = new THREE.Mesh(new THREE.TorusGeometry(0.024, 0.008, 8, 12), ribMat);
+    const loop = new THREE.Mesh(assets.loopGeo, ribMat);
     loop.position.set(side * 0.022, s * 0.52, 0);
     loop.rotation.z = side * -0.4;
     gift.add(loop);
@@ -628,17 +652,16 @@ function createDroppedGift(colorIdx = 0) {
  * Modern 3D Snow Globe Scene Controller
  */
 export class SnowGlobeScene {
-  constructor(canvas, { onShakeTriggered, onReset } = {}) {
+  constructor(canvas, { onShakeTriggered } = {}) {
     this.canvas = canvas;
     this.onShakeTriggered = onShakeTriggered || (() => {});
-    this.onReset = onReset || (() => {});
 
     this.figures = [];
     this.treeOrnaments = [];
     this.starLayers = [];
     this.droppedGifts = [];
-    this.giftColorCounter = 0;
-    this.nextGiftDropIn = 1.8; // Start first full-arm gift toss soon after load!
+    this.lastGiftPaletteIdx = -1;
+    this.nextGiftDropIn = 3.5 + Math.random() * 4.5; // First gift toss arrives naturally after load
     this.elfThrow = { active: false, phase: 0, released: false, paletteIdx: 0 };
     this.selectedId = null;
     this.shakeEnergy = 0;
@@ -653,6 +676,11 @@ export class SnowGlobeScene {
     this.targetCamPos = null;
     this.targetLookAt = null;
     this.userInteracted = false;
+    this.isPageHidden = typeof document !== 'undefined' ? document.hidden : false;
+    this._elfPos = new THREE.Vector3();
+    this._lookPoint = new THREE.Vector3();
+    this._camDir = new THREE.Vector3();
+    this._desiredCam = new THREE.Vector3();
     this.globeBoundPoints = this.buildGlobeBoundsPoints();
     this.framingCam = new THREE.PerspectiveCamera(39, 1, 0.1, 100);
     this.defaultLookAt = new THREE.Vector3(0, 0.24, 0);
@@ -1065,10 +1093,15 @@ export class SnowGlobeScene {
   }
 
   buildSnowSystem() {
-    // 3-Layer Full-Volume Blizzard System (10,000 snow particles + 700 billowing storm puffs + whiteout veil)
-    this.snowFineCount = 5500;
-    this.snowFluffyCount = 3500;
-    this.snowPuffCount = 700;
+    // Scale snow particle budget on compact touch phones for smooth 60fps while preserving lush visual density
+    const isCompactTouch = typeof window !== 'undefined'
+      && window.matchMedia?.('(pointer: coarse)')?.matches
+      && Math.min(window.innerWidth, window.innerHeight) < 768;
+
+    this.snowFineCount = isCompactTouch ? 3000 : 5500;
+    this.snowFluffyCount = isCompactTouch ? 1900 : 3500;
+    this.snowPuffCount = isCompactTouch ? 450 : 700;
+    this.snowSizeBoost = isCompactTouch ? 1.12 : 1.0;
     this.snowCount = this.snowFineCount + this.snowFluffyCount + this.snowPuffCount;
 
     const finePos = new Float32Array(this.snowFineCount * 3);
@@ -1200,8 +1233,14 @@ export class SnowGlobeScene {
    */
   startElfGiftThrow() {
     if (!this.elfFigure || this.elfThrow.active) return;
-    const paletteIdx = this.giftColorCounter++;
-    const [boxCol, ribCol] = GIFT_PALETTES[paletteIdx % GIFT_PALETTES.length];
+    // Pick a random wrapping paper + ribbon palette, avoiding repeating the previous drop
+    let paletteIdx = Math.floor(Math.random() * GIFT_PALETTES.length);
+    if (paletteIdx === this.lastGiftPaletteIdx) {
+      paletteIdx = (paletteIdx + 1 + Math.floor(Math.random() * (GIFT_PALETTES.length - 1))) % GIFT_PALETTES.length;
+    }
+    this.lastGiftPaletteIdx = paletteIdx;
+
+    const [boxCol, ribCol] = GIFT_PALETTES[paletteIdx];
     this.elfFigure.userData.heldBoxMat.color.setHex(boxCol);
     this.elfFigure.userData.heldRibMat.color.setHex(ribCol);
     this.elfFigure.userData.heldGiftGroup.visible = true;
@@ -1226,8 +1265,20 @@ export class SnowGlobeScene {
     handAnchor.getWorldPosition(handWorldPos);
     const localStart = this.globeRoot.worldToLocal(handWorldPos.clone());
 
-    // Gentle outward throw impulse directed along the elf's throwing side
+    // Gentle outward throw impulse directed along the elf's throwing side (steered clear of the firepit!)
     const outDir = new THREE.Vector3(localStart.x, 0, localStart.z).normalize();
+    let vx = outDir.x * 0.22 + (Math.random() - 0.5) * 0.14;
+    let vz = outDir.z * 0.22 + (Math.random() - 0.5) * 0.14;
+
+    const fireDx = localStart.x - 0.95;
+    const fireDz = localStart.z - 0.85;
+    const fireDist = Math.hypot(fireDx, fireDz);
+    if (fireDist < 0.72) {
+      const nx = fireDist > 0.01 ? fireDx / fireDist : -0.7;
+      const nz = fireDist > 0.01 ? fireDz / fireDist : -0.7;
+      vx += nx * 0.32;
+      vz += nz * 0.32;
+    }
 
     const mesh = createDroppedGift(paletteIdx);
     mesh.position.copy(localStart);
@@ -1236,9 +1287,9 @@ export class SnowGlobeScene {
     this.droppedGifts.push({
       mesh,
       vel: new THREE.Vector3(
-        outDir.x * 0.22 + (Math.random() - 0.5) * 0.14,
+        vx,
         0.24, // natural upward release arc right from his fingertips!
-        outDir.z * 0.22 + (Math.random() - 0.5) * 0.14
+        vz
       ),
       rotVel: new THREE.Vector3(
         (Math.random() - 0.5) * 3.4,
@@ -1467,6 +1518,16 @@ export class SnowGlobeScene {
 
     window.addEventListener('resize', handleLayoutUpdate);
 
+    // Pause WebGL simulation & rendering while tab is hidden to save battery and prevent dt spikes
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', () => {
+        this.isPageHidden = document.hidden;
+        if (!document.hidden) {
+          this.clock.getDelta();
+        }
+      });
+    }
+
     // Re-frame once the roster strip is populated & web fonts finish loading
     requestAnimationFrame(() => this.refreshInitialFraming(false));
     if (document.fonts && document.fonts.ready) {
@@ -1483,6 +1544,7 @@ export class SnowGlobeScene {
 
   animate() {
     requestAnimationFrame(() => this.animate());
+    if (this.isPageHidden) return;
     const dt = Math.min(this.clock.getDelta(), 0.05);
     const elapsed = this.clock.elapsedTime;
 
@@ -1536,11 +1598,12 @@ export class SnowGlobeScene {
     }
 
     const stormCurve = Math.pow(this.whiteout, 0.78);
+    const szBoost = this.snowSizeBoost || 1.0;
     this.stormVeilMat.opacity = stormCurve * 0.54;
     this.snowPuffMat.opacity = stormCurve * 0.72;
-    this.snowPuffMat.size = 0.55 + stormCurve * 0.45;
-    this.snowFineMat.size = 0.08 + stormCurve * 0.07;
-    this.snowFluffyMat.size = 0.13 + stormCurve * 0.14;
+    this.snowPuffMat.size = (0.55 + stormCurve * 0.45) * szBoost;
+    this.snowFineMat.size = (0.08 + stormCurve * 0.07) * szBoost;
+    this.snowFluffyMat.size = (0.13 + stormCurve * 0.14) * szBoost;
 
     // Serene, slow, forward Santa flight around the upper snow globe sky!
     const santaSpeed = 0.14 + Math.min(0.14, this.shakeEnergy * 0.09);
@@ -1562,12 +1625,12 @@ export class SnowGlobeScene {
       fireLight.intensity = 1.55 * flick;
     }
 
-    // Periodic full-arm gift tosses from Elf Friend #9 (every ~4.5–6.5s)
+    // Random, well-spaced full-arm gift tosses from Elf Friend #9 (8s–22s between drops)
     if (!this.elfThrow.active) {
       this.nextGiftDropIn -= dt;
       if (this.nextGiftDropIn <= 0) {
         this.startElfGiftThrow();
-        this.nextGiftDropIn = 4.2 + Math.random() * 2.2;
+        this.nextGiftDropIn = 8.0 + Math.random() * 14.0;
       }
     }
 
@@ -1640,6 +1703,10 @@ export class SnowGlobeScene {
     // Animate falling & softly landing miniature Christmas presents
     const giftFloorBase = GROUND_Y + 0.065;
     const giftMaxR = GLOBE_RADIUS - 0.45;
+    const fireX = 0.95;
+    const fireZ = 0.85;
+    const fireSafeR = 0.46;
+
     for (const item of this.droppedGifts) {
       item.age += dt;
       if (item.landed) {
@@ -1663,6 +1730,24 @@ export class SnowGlobeScene {
       item.mesh.position.x += item.vel.x * dt;
       item.mesh.position.y += item.vel.y * dt;
       item.mesh.position.z += item.vel.z * dt;
+
+      // Steer falling presents away from the glowing firepit so none ever land in the fire
+      if (item.mesh.position.y < GROUND_Y + 0.65) {
+        const fdx = item.mesh.position.x - fireX;
+        const fdz = item.mesh.position.z - fireZ;
+        const fDist = Math.hypot(fdx, fdz);
+        if (fDist < fireSafeR) {
+          const nx = fDist > 0.005 ? fdx / fDist : -0.7;
+          const nz = fDist > 0.005 ? fdz / fDist : -0.7;
+          item.mesh.position.x = fireX + nx * fireSafeR;
+          item.mesh.position.z = fireZ + nz * fireSafeR;
+          const radialVel = item.vel.x * nx + item.vel.z * nz;
+          if (radialVel < 0.18) {
+            item.vel.x += nx * (0.28 - radialVel);
+            item.vel.z += nz * (0.28 - radialVel);
+          }
+        }
+      }
 
       // Keep inside snowy terrain radius
       const horizDist = Math.hypot(item.mesh.position.x, item.mesh.position.z);
@@ -1838,22 +1923,21 @@ export class SnowGlobeScene {
       this.shootingStarMat.opacity = 0;
     }
 
-    // Live camera tracking for Elf Friend #9 riding Santa's sleigh (flattering 3/4 front view of Elf & Santa!)
+    // Live camera tracking for Elf Friend #9 riding Santa's sleigh (zero per-frame allocations!)
     if (this.trackingElf && this.elfFigure) {
-      const elfPos = new THREE.Vector3();
-      this.elfFigure.getWorldPosition(elfPos);
-      const lookPoint = elfPos.clone().add(new THREE.Vector3(0, 0.22, 0));
+      this.elfFigure.getWorldPosition(this._elfPos);
+      this._lookPoint.set(this._elfPos.x, this._elfPos.y + 0.22, this._elfPos.z);
       // Blend outward radial vector + forward flight tangent so we see Elf & Santa's smiling faces in 3/4 front view!
-      const horizLen = Math.hypot(elfPos.x, elfPos.z) + 0.001;
-      const outX = elfPos.x / horizLen;
-      const outZ = elfPos.z / horizLen;
+      const horizLen = Math.hypot(this._elfPos.x, this._elfPos.z) + 0.001;
+      const outX = this._elfPos.x / horizLen;
+      const outZ = this._elfPos.z / horizLen;
       // Counter-clockwise +Y orbit tangent is (outZ, -outX)
       const fwdX = outZ;
       const fwdZ = -outX;
-      const camDir = new THREE.Vector3(outX * 0.78 + fwdX * 0.62, 0.32, outZ * 0.78 + fwdZ * 0.62).normalize();
-      const desiredCam = lookPoint.clone().add(camDir.multiplyScalar(4.1));
-      this.camera.position.lerp(desiredCam, 0.075);
-      this.controls.target.lerp(lookPoint, 0.09);
+      this._camDir.set(outX * 0.78 + fwdX * 0.62, 0.32, outZ * 0.78 + fwdZ * 0.62).normalize();
+      this._desiredCam.copy(this._lookPoint).addScaledVector(this._camDir, 4.1);
+      this.camera.position.lerp(this._desiredCam, 0.075);
+      this.controls.target.lerp(this._lookPoint, 0.09);
     } else if (this.targetCamPos && this.targetLookAt) {
       this.camera.position.lerp(this.targetCamPos, 0.075);
       this.controls.target.lerp(this.targetLookAt, 0.085);

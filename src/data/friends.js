@@ -1,16 +1,10 @@
-// 8 Friends as Light-Colored Playmobil Toys across 4 lively winter scenes
-export const GROUP_CONFIG = {
-  plaqueTitle: 'FELIZ NATAL · 2026',
-  plaqueSubtitle: 'PORTUGAL  •  WINTER FRIENDS'
-};
-
+// 9 Friends as Light-Colored Playmobil Toys across 4 lively winter scenes + Santa's Sleigh
 export const FRIENDS = [
   // --- SCENE 1: Building the Snowman Together (Front-Left) ---
   {
     id: 1,
     name: 'Filipa',
-    sceneLabel: 'Building the Snowman',
-    sweaterName: 'Snow-White & Rose Reindeer Knit',
+    sceneLabel: 'A fazer o boneco de neve',
     sweaterStyle: 'playmobil-rose-reindeer',
     skinTone: '#f2c8ad',
     hairColor: '#3a2d28',
@@ -25,14 +19,13 @@ export const FRIENDS = [
   {
     id: 2,
     name: 'Catarina',
-    sceneLabel: 'Building the Snowman',
-    sweaterName: 'Powder-Blue & Gold Starlight Knit',
+    sceneLabel: 'A fazer o boneco de neve',
     sweaterStyle: 'playmobil-powder-blue',
     skinTone: '#f3ccb2',
     hairColor: '#3f302a',
     hairStyle: 'medium-wavy',
     pose: 'snowman-hug',
-    prop: 'scarf-gold',
+    prop: 'snowball',
     pantsColor: '#dce4ef', // soft winter pearl trousers
     bootColor: '#b88b68',  // warm tan boots
     pos: [-0.34, 0.0, 1.08],
@@ -43,8 +36,7 @@ export const FRIENDS = [
   {
     id: 3,
     name: 'Inês',
-    sceneLabel: 'Fireside Hot Cocoa & Toast',
-    sweaterName: 'Mint-Pine & Cream Tartan Knit',
+    sceneLabel: 'Chocolate quente junto à fogueira',
     sweaterStyle: 'playmobil-mint-tartan',
     skinTone: '#f5d2ba',
     hairColor: '#9c6644',
@@ -59,8 +51,7 @@ export const FRIENDS = [
   {
     id: 4,
     name: 'Rodrigo',
-    sceneLabel: 'Fireside Hot Cocoa & Toast',
-    sweaterName: 'Cream & Holly Berry Festive Knit',
+    sceneLabel: 'Chocolate quente junto à fogueira',
     sweaterStyle: 'playmobil-cream-holly',
     skinTone: '#f2c8ae',
     hairColor: '#42352f',
@@ -77,8 +68,7 @@ export const FRIENDS = [
   {
     id: 5,
     name: 'Joca',
-    sceneLabel: 'Sledding & Snowball Fun',
-    sweaterName: 'Ice-Blue Nordic Snowflake Knit',
+    sceneLabel: 'Trenó e guerra de bolas de neve',
     sweaterStyle: 'playmobil-ice-nordic',
     skinTone: '#f1c6ab',
     hairColor: '#483b34',
@@ -93,8 +83,7 @@ export const FRIENDS = [
   {
     id: 6,
     name: 'Rodrigo',
-    sceneLabel: 'Sledding & Snowball Fun',
-    sweaterName: 'Bright Coral-Red Santa Belt Knit',
+    sceneLabel: 'Trenó e guerra de bolas de neve',
     sweaterStyle: 'playmobil-coral-santa',
     skinTone: '#f0c2a6',
     hairColor: '#463833',
@@ -111,8 +100,7 @@ export const FRIENDS = [
   {
     id: 7,
     name: 'Sara',
-    sceneLabel: 'Gift Exchange & Tree Decorating',
-    sweaterName: 'Vanilla Cable-Knit Christmas Tree Sweater',
+    sceneLabel: 'Troca de presentes e árvore de Natal',
     sweaterStyle: 'playmobil-vanilla-tree',
     skinTone: '#f1c7ad',
     hairColor: '#473932',
@@ -127,8 +115,7 @@ export const FRIENDS = [
   {
     id: 8,
     name: 'Gonçalo',
-    sceneLabel: 'Gift Exchange & Tree Decorating',
-    sweaterName: 'Pearl-Silver & Twinkling Fairy-Lights Knit',
+    sceneLabel: 'Troca de presentes e árvore de Natal',
     sweaterStyle: 'playmobil-pearl-lights',
     skinTone: '#efc3a8',
     hairColor: '#69625d',
@@ -145,8 +132,7 @@ export const FRIENDS = [
   {
     id: 9,
     name: 'Zé',
-    sceneLabel: "Santa's Elf Co-Pilot",
-    sweaterName: 'Festive Playmobil Elf Tunic & Hat',
+    sceneLabel: 'Duende copiloto do Pai Natal',
     isElfOnSleigh: true,
     skinTone: '#efb997',
     hairColor: '#5c534c'

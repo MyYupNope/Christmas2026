@@ -310,42 +310,6 @@ export function createSweaterTexture(style) {
 }
 
 /**
- * Generates a sleek modern lacquered Christmas-red & brushed champagne-gold base badge texture
- */
-export function createPlaqueTexture(title, subtitle) {
-  const c = document.createElement('canvas');
-  c.width = 1024;
-  c.height = 180;
-  const ctx = c.getContext('2d');
-
-  const grad = ctx.createLinearGradient(0, 0, 1024, 0);
-  grad.addColorStop(0, '#96151b');
-  grad.addColorStop(0.5, '#ba1c23');
-  grad.addColorStop(1, '#96151b');
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, 1024, 180);
-
-  ctx.strokeStyle = 'rgba(248, 224, 158, 0.55)';
-  ctx.lineWidth = 3;
-  ctx.strokeRect(24, 16, 976, 148);
-
-  ctx.fillStyle = '#fff3d1';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.font = '600 44px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-  ctx.fillText(title, 512, 72);
-
-  ctx.font = '500 22px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-  ctx.fillStyle = 'rgba(255, 244, 218, 0.82)';
-  ctx.fillText(subtitle, 512, 124);
-
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.needsUpdate = true;
-  return tex;
-}
-
-/**
  * Soft glowing radial snowflake sprite texture
  */
 export function createSnowflakeSprite() {
@@ -431,16 +395,6 @@ function createCrescentMoonCanvas() {
 
   ctx.drawImage(moonCanvas, 0, 0);
   return c;
-}
-
-/**
- * Clean transparent glowing crescent moon sprite (no dark eclipse disc!)
- */
-export function createCrescentMoonSprite() {
-  const tex = new THREE.CanvasTexture(createCrescentMoonCanvas());
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.needsUpdate = true;
-  return tex;
 }
 
 export function createCrescentMoonDataUrl() {

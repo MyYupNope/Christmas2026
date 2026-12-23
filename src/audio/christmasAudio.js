@@ -378,10 +378,37 @@ export class ChristmasAudioEngine {
     this.schedulerTimer = null;
     this.trackStartTime = 0;
     this.scheduledUpToBeat = -0.001;
-    this.customAudio = null;
-    this.customName = null;
-    this.unlockHandler = null;
+    this.pausedBeat = null;
     this.onTrackChange = onTrackChange || (() => {});
+
+    // Prevent audio catch-up bursts when returning from a throttled background tab
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', () => this.handleVisibilityChange());
+    }
+  }
+
+  handleVisibilityChange() {
+    if (!this.playing || !this.ctx) return;
+    const track = CLASSIC_TRACKS[this.trackIndex];
+    const beatSec = 60 / track.bpm;
+
+    if (document.hidden) {
+      this.pausedBeat = Math.max(0, Math.min(track.totalBeats, (this.ctx.currentTime - this.trackStartTime) / beatSec));
+      this.stopSynthLoop();
+    } else if (this.pausedBeat !== null) {
+      const resumeBeat = this.pausedBeat;
+      this.pausedBeat = null;
+      this.ensureContext();
+      const now = this.ctx.currentTime;
+      this.musicBus.gain.cancelScheduledValues(now);
+      this.musicBus.gain.setValueAtTime(Math.max(0.0001, this.musicBus.gain.value), now);
+      this.musicBus.gain.linearRampToValueAtTime(0.95, now + 0.14);
+
+      this.trackStartTime = now + 0.06 - resumeBeat * beatSec;
+      this.scheduledUpToBeat = resumeBeat - 0.001;
+      this.runScheduler();
+      this.schedulerTimer = setInterval(() => this.runScheduler(), 40);
+    }
   }
 
   ensureContext() {
@@ -448,9 +475,6 @@ export class ChristmasAudioEngine {
   }
 
   getCurrentTrackLabel() {
-    if (this.customAudio && this.customName) {
-      return this.customName;
-    }
     return CLASSIC_TRACKS[this.trackIndex].title;
   }
 
@@ -794,23 +818,33 @@ export class ChristmasAudioEngine {
    * Precision lookahead scheduler: queues polyphonic notes 160ms ahead onto exact Web Audio timestamps
    */
   runScheduler() {
-    if (!this.playing || this.customAudio || !this.ctx) return;
+    if (!this.playing || !this.ctx || (typeof document !== 'undefined' && document.hidden)) return;
 
     const track = CLASSIC_TRACKS[this.trackIndex];
     const beatSec = 60 / track.bpm;
     const lookaheadSec = 0.16;
     const now = this.ctx.currentTime;
-    const horizonBeat = (now + lookaheadSec - this.trackStartTime) / beatSec;
+    let horizonBeat = (now + lookaheadSec - this.trackStartTime) / beatSec;
+
+    // Guard against throttled timer jumps so missed beats never fire in a single burst
+    if (horizonBeat - this.scheduledUpToBeat > 3.0) {
+      const safeBeat = Math.max(0, this.scheduledUpToBeat);
+      this.trackStartTime = now + 0.04 - safeBeat * beatSec;
+      horizonBeat = (now + lookaheadSec - this.trackStartTime) / beatSec;
+    }
 
     const fromBeat = this.scheduledUpToBeat;
     const toBeat = Math.min(horizonBeat, track.totalBeats);
+    const minPlayTime = now - 0.02;
 
     if (toBeat > fromBeat) {
       // 1. Lead Celesta Melody
       for (const [beat, note, dur, vel] of track.melody) {
         if (beat > fromBeat && beat <= toBeat) {
           const t = this.trackStartTime + beat * beatSec;
-          this.playCelesta(NOTE_FREQ[note], t, dur * beatSec, vel || 0.185, 0.08);
+          if (t >= minPlayTime) {
+            this.playCelesta(NOTE_FREQ[note], Math.max(now, t), dur * beatSec, vel || 0.185, 0.08);
+          }
         }
       }
 
@@ -818,7 +852,9 @@ export class ChristmasAudioEngine {
       for (const [beat, note, dur, vel] of track.harmony) {
         if (beat > fromBeat && beat <= toBeat) {
           const t = this.trackStartTime + beat * beatSec;
-          this.playHarmonyBell(NOTE_FREQ[note], t, dur * beatSec, vel || 0.1, -0.18);
+          if (t >= minPlayTime) {
+            this.playHarmonyBell(NOTE_FREQ[note], Math.max(now, t), dur * beatSec, vel || 0.1, -0.18);
+          }
         }
       }
 
@@ -826,7 +862,9 @@ export class ChristmasAudioEngine {
       for (const [beat, notes, dur, style] of track.chords) {
         if (beat > fromBeat && beat <= toBeat) {
           const t = this.trackStartTime + beat * beatSec;
-          this.scheduleChord(notes, t, dur * beatSec, style || 'arp', beatSec);
+          if (t >= minPlayTime) {
+            this.scheduleChord(notes, Math.max(now, t), dur * beatSec, style || 'arp', beatSec);
+          }
         }
       }
 
@@ -834,7 +872,9 @@ export class ChristmasAudioEngine {
       for (const [beat, note, dur] of track.bass) {
         if (beat > fromBeat && beat <= toBeat) {
           const t = this.trackStartTime + beat * beatSec;
-          this.playWarmBass(NOTE_FREQ[note], t, dur * beatSec, 0.16);
+          if (t >= minPlayTime) {
+            this.playWarmBass(NOTE_FREQ[note], Math.max(now, t), dur * beatSec, 0.16);
+          }
         }
       }
 
@@ -848,7 +888,9 @@ export class ChristmasAudioEngine {
           // Play on beats & cheerful eighth-note offbeats (skipping very last resolve beat)
           if (beat < track.totalBeats - 2 && (step % 2 === 0 || step % 4 === 3)) {
             const t = this.trackStartTime + beat * beatSec;
-            this.playSleighPulse(t, step % 4 === 0);
+            if (t >= minPlayTime) {
+              this.playSleighPulse(Math.max(now, t), step % 4 === 0);
+            }
           }
         }
       } else if (track.sleighGroove === 'waltz') {
@@ -859,7 +901,9 @@ export class ChristmasAudioEngine {
           const barPos = (beat - 1 + 3) % 3;
           if (barPos === 1 || barPos === 2) {
             const t = this.trackStartTime + beat * beatSec;
-            this.playSleighPulse(t, barPos === 1);
+            if (t >= minPlayTime) {
+              this.playSleighPulse(Math.max(now, t), barPos === 1);
+            }
           }
         }
       }
@@ -930,134 +974,18 @@ export class ChristmasAudioEngine {
     } catch (_) {}
   }
 
-  playToastClink() {
-    try {
-      this.ensureContext();
-      const now = this.ctx.currentTime;
-      this.playCelesta(2217.46, now, 0.44, 0.075, -0.15, this.sfxBus);
-      this.playCelesta(2637.02, now + 0.05, 0.5, 0.065, 0.15, this.sfxBus);
-    } catch (_) {}
-  }
-
-  loadCustomFile(file) {
-    if (!file) return;
-    if (this.customAudio) {
-      this.customAudio.pause();
-      URL.revokeObjectURL(this.customAudio.src);
-    }
-    const url = URL.createObjectURL(file);
-    const audio = new Audio(url);
-    audio.loop = true;
-    audio.volume = 0.72;
-    this.customAudio = audio;
-    this.customName = file.name.replace(/\.[^.]+$/, '');
-    this.stopSynthLoop();
-    this.playing = true;
-    audio.play().catch(() => {});
-    this.onTrackChange(this.getCurrentTrackLabel(), true);
-  }
-
-  clearCustomAudio() {
-    if (this.customAudio) {
-      this.customAudio.pause();
-      URL.revokeObjectURL(this.customAudio.src);
-      this.customAudio = null;
-      this.customName = null;
-    }
-  }
-
-  removeAutoplayUnlock() {
-    if (!this.unlockHandler) return;
-    for (const evt of ['pointerdown', 'keydown', 'touchstart', 'click']) {
-      window.removeEventListener(evt, this.unlockHandler, true);
-    }
-    this.unlockHandler = null;
-  }
-
-  /**
-   * Starts music On by default. Plays immediately if browser autoplay permits,
-   * or unlocks seamlessly on the first user interaction anywhere on the page.
-   */
-  startDefaultOn() {
-    this.playing = true;
-    this.onTrackChange(this.getCurrentTrackLabel(), true);
-
-    const beginIfRunning = () => {
-      if (!this.playing || this.customAudio || this.schedulerTimer) return;
-      if (this.ctx && this.ctx.state === 'running') {
-        this.removeAutoplayUnlock();
-        this.startSynthLoop();
-      }
-    };
-
-    try {
-      this.ensureContext();
-      if (this.ctx.state === 'running') {
-        beginIfRunning();
-        return;
-      }
-      this.ctx.resume().then(beginIfRunning).catch(() => {});
-    } catch (_) {}
-
-    // If browser autoplay policy keeps AudioContext suspended, unlock on first gesture
-    this.removeAutoplayUnlock();
-    this.unlockHandler = (e) => {
-      // Do not fight the user if their very first click is turning the Music switch off
-      if (e.target && e.target.closest && e.target.closest('.music-switch')) {
-        this.removeAutoplayUnlock();
-        return;
-      }
-      if (!this.playing) {
-        this.removeAutoplayUnlock();
-        return;
-      }
-      try {
-        this.ensureContext();
-        const startNow = () => {
-          if (this.playing && !this.customAudio && !this.schedulerTimer) {
-            this.startSynthLoop();
-          }
-        };
-        if (this.ctx.state === 'running') {
-          startNow();
-        } else {
-          this.ctx.resume().then(startNow).catch(() => {});
-        }
-      } catch (_) {}
-      this.removeAutoplayUnlock();
-    };
-
-    for (const evt of ['pointerdown', 'keydown', 'touchstart', 'click']) {
-      window.addEventListener(evt, this.unlockHandler, { capture: true, passive: true });
-    }
-  }
-
   toggle() {
-    this.removeAutoplayUnlock();
+    this.pausedBeat = null;
     if (this.playing) {
       this.playing = false;
       this.stopSynthLoop();
-      if (this.customAudio) this.customAudio.pause();
       this.onTrackChange(this.getCurrentTrackLabel(), false);
       return false;
     }
     this.ensureContext();
     this.playing = true;
-    if (this.customAudio) {
-      this.customAudio.play().catch(() => {});
-    } else {
-      this.startSynthLoop();
-    }
-    this.onTrackChange(this.getCurrentTrackLabel(), true);
-    return true;
-  }
-
-  nextTrack() {
-    this.clearCustomAudio();
-    this.stopSynthLoop();
-    this.trackIndex = (this.trackIndex + 1) % CLASSIC_TRACKS.length;
-    this.playing = true;
     this.startSynthLoop();
     this.onTrackChange(this.getCurrentTrackLabel(), true);
+    return true;
   }
 }

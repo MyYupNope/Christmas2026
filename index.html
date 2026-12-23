@@ -2,15 +2,16 @@
 <html lang="pt">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Presente de Natal</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='8' y='24' width='48' height='34' rx='6' fill='%23c81e2b'/%3E%3Crect x='4' y='18' width='56' height='12' rx='4' fill='%23df2935'/%3E%3Crect x='27' y='18' width='10' height='40' fill='%23f6d478'/%3E%3Crect x='8' y='36' width='48' height='8' fill='%23f6d478'/%3E%3Cpath d='M32 18c-8-12-18-8-14 0h14zm0 0c8-12 18-8 14 0H32z' fill='%23f6d478'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@500;600&family=Great+Vibes&family=Mountains+of+Christmas:wght@700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./src/styles.css" />
 </head>
 <body>
-  <!-- Full-Viewport 3D Snow Globe (Click/Tap Globe to Shake · Drag to Spin 360°) -->
+  <!-- Full-Viewport 3D Snow Globe (Double-Click/Tap Globe to Shake · Drag to Spin 360°) -->
   <canvas id="globeCanvas"></canvas>
 
   <!-- Festive Gold Christmas Title (Click/Tap to open Christmas Postcard) + Moon Reset Button -->
@@ -40,8 +41,8 @@
   </header>
 
   <!-- Minimalist Top-Right Music On/Off Toggle Switch (Off by default) -->
-  <label class="music-switch" aria-label="Toggle Christmas Music">
-    <span class="music-label" id="musicLabel">Music</span>
+  <label class="music-switch" aria-label="Ligar ou desligar a música de Natal">
+    <span class="music-label" id="musicLabel">Música</span>
     <input id="musicSwitch" type="checkbox" role="switch" aria-checked="false" />
     <span class="switch-track">
       <span class="switch-thumb"></span>
@@ -51,7 +52,7 @@
   <!-- Bottom Face Toggle Figure Finder + Help Button + Footer -->
   <div class="bottom-chrome">
     <div class="controls-row">
-      <nav class="finder-dock" aria-label="Find a friend in the snow globe">
+      <nav class="finder-dock" aria-label="Encontrar um amigo no globo de neve">
         <div id="sceneCaption" class="scene-caption hidden" aria-live="polite"></div>
         <div id="friendRoster" class="roster-strip"></div>
       </nav>

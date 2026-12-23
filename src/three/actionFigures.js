@@ -310,7 +310,7 @@ function attachPlaymobilProp(prop, arm) {
     handAnchor.add(mug);
   } else if (prop === 'snowball') {
     const ball = new THREE.Mesh(new THREE.SphereGeometry(0.046, 16, 14), playmobilPlastic(0xffffff, { roughness: 0.3 }));
-    ball.position.set(0, 0, 0.022);
+    ball.position.set(0, -0.006, 0.014);
     handAnchor.add(ball);
   } else if (prop === 'gift') {
     const gift = new THREE.Group();
@@ -437,8 +437,8 @@ export function createActionFigure(friend) {
   collar.position.y = 0.382;
   torsoGroup.add(collar);
 
-  // Bright pastel winter scarf accent for Friends #2 & #3
-  if (friend.prop === 'scarf-gold' || friend.id === 3) {
+  // Bright pastel winter scarf accent for Friends #2 (Catarina) & #3 (Inês)
+  if (friend.id === 2 || friend.id === 3) {
     const scarfColor = friend.id === 3 ? 0xf87171 : 0xfde047;
     const scarfMat = playmobilPlastic(scarfColor, { roughness: 0.3 });
     const wrap = new THREE.Mesh(new THREE.TorusGeometry(0.088, 0.024, 10, 24), scarfMat);

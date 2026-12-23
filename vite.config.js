@@ -4,6 +4,13 @@ export default defineConfig({
   base: './',
   build: {
     outDir: 'dist',
-    assetsInlineLimit: 4096
+    assetsInlineLimit: 4096,
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          three: ['three']
+        }
+      }
+    }
   }
 });

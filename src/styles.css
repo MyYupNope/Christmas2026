@@ -772,3 +772,23 @@ dialog.postcard-modal[open] {
     font-size: 0.6875rem;
   }
 }
+
+/* Keep crescent moon safely inside viewport on narrow mobile screens (<= 440px) */
+@media (max-width: 440px) {
+  .header-inner {
+    gap: 2px;
+  }
+  .moon-reset-btn {
+    position: static;
+    transform: none;
+    flex-shrink: 0;
+    width: clamp(44px, 11.5vw, 54px);
+    height: clamp(44px, 11.5vw, 54px);
+  }
+  .moon-reset-btn:hover {
+    transform: scale(1.08);
+  }
+  .moon-reset-btn:active {
+    transform: scale(0.95);
+  }
+}
