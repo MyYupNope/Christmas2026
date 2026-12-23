@@ -47,48 +47,70 @@ function createPlaymobilArm(side, sweaterMat, skinTone) {
   const ball = new THREE.Mesh(new THREE.SphereGeometry(0.052, 16, 14), sweaterMat);
   shoulder.add(ball);
 
-  // Classic Playmobil gentle curved tubular sleeve
-  const armCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(0, 0, 0),
-    new THREE.Vector3(side * 0.044, -0.105, 0.018),
-    new THREE.Vector3(side * 0.048, -0.215, 0.088)
-  ]);
-  const sleeve = new THREE.Mesh(new THREE.TubeGeometry(armCurve, 16, 0.04, 14, false), sweaterMat);
+  // Classic Playmobil straight cylindrical arm descending cleanly from shoulder ball
+  const sleeve = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.042, 0.039, 0.225, 16),
+    sweaterMat
+  );
+  sleeve.position.set(side * 0.01, -0.112, 0);
+  sleeve.rotation.z = side * 0.085;
   sleeve.castShadow = true;
   shoulder.add(sleeve);
 
-  // Signature Playmobil rotating wrist ring cuff (bright crisp white/cream!)
+  // Signature Playmobil rotating wrist ring cuff (aligned straight with arm, zero kink!)
   const wrist = new THREE.Group();
-  wrist.position.set(side * 0.048, -0.22, 0.092);
-  wrist.rotation.x = 0.52;
+  wrist.position.set(side * 0.02, -0.225, 0);
+  wrist.rotation.z = side * 0.085;
   shoulder.add(wrist);
 
   const cuff = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.043, 0.041, 0.036, 16),
+    new THREE.CylinderGeometry(0.041, 0.041, 0.028, 16),
     playmobilPlastic(0xffffff)
   );
   wrist.add(cuff);
 
-  // Iconic Playmobil rounded U-shaped swivel gripping hand!
-  const handAnchor = new THREE.Group();
-  handAnchor.position.set(0, -0.052, 0.015);
-  wrist.add(handAnchor);
-
   const handMat = playmobilPlastic(skinTone);
-  const handGrip = new THREE.Mesh(
-    new THREE.TorusGeometry(0.036, 0.015, 10, 22, Math.PI * 1.42),
+
+  // Smooth cylindrical Playmobil wrist stem emerging straight from the cuff
+  const wristStem = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.025, 0.026, 0.034, 14),
     handMat
   );
-  handGrip.rotation.y = Math.PI / 2;
-  handGrip.rotation.z = -Math.PI * 0.22;
-  handGrip.castShadow = true;
-  handAnchor.add(handGrip);
+  wristStem.position.set(0, -0.026, 0);
+  wrist.add(wristStem);
 
-  // Rounded tips on Playmobil hand fingers so it looks super friendly & smooth
-  for (const ang of [-Math.PI * 0.22, Math.PI * 1.2]) {
-    const tip = new THREE.Mesh(new THREE.SphereGeometry(0.015, 10, 8), handMat);
-    tip.position.set(0, Math.sin(ang) * 0.036, Math.cos(ang) * 0.036);
-    handAnchor.add(tip);
+  // Iconic Playmobil rounded C-grip swivel hand aligned straight with the arm!
+  const handAnchor = new THREE.Group();
+  handAnchor.position.set(0, -0.072, 0);
+  wrist.add(handAnchor);
+
+  const handClaw = new THREE.Group();
+  // Center the C-opening straight down (-Y) in the arm's plane, matching classic Playmobil silhouette
+  handClaw.rotation.z = -Math.PI * 0.23;
+  handAnchor.add(handClaw);
+
+  // Rounded palm bridge where the wrist stem joins the top of the C-arc
+  const palmBridge = new THREE.Mesh(new THREE.SphereGeometry(0.026, 12, 10), handMat);
+  palmBridge.scale.set(1.12, 0.9, 0.92);
+  palmBridge.position.set(0, 0.036, 0);
+  handAnchor.add(palmBridge);
+
+  const gripRadius = 0.041;
+  const gripTube = 0.0165;
+  const gripArc = Math.PI * 1.46;
+  const handGrip = new THREE.Mesh(
+    new THREE.TorusGeometry(gripRadius, gripTube, 12, 26, gripArc),
+    handMat
+  );
+  handGrip.castShadow = true;
+  handClaw.add(handGrip);
+
+  // Smooth rounded finger tips aligned directly at both ends of the C-arc
+  for (const ang of [0, gripArc]) {
+    const tip = new THREE.Mesh(new THREE.SphereGeometry(gripTube, 12, 10), handMat);
+    tip.position.set(Math.cos(ang) * gripRadius, Math.sin(ang) * gripRadius, 0);
+    tip.castShadow = true;
+    handClaw.add(tip);
   }
 
   return { shoulder, handAnchor };
