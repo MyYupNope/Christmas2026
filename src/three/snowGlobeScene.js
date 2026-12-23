@@ -322,13 +322,30 @@ function createPineTree(scale = 1, isHero = false, ornamentRegistry = null) {
     tree.add(cap);
   }
 
-  const orbColors = [0xffd86b, 0xff5252, 0xfff7d6, 0x64dfdf, 0xff9f43];
-  const orbCount = isHero ? 14 : 8;
+  const orbColors = [
+    0xffd86b, // warm gold
+    0xff4d5a, // ruby red
+    0xfff6d6, // warm white
+    0x48e5e5, // ice cyan
+    0xff9f43, // amber orange
+    0x4ade80, // emerald green
+    0xf472b6, // berry pink
+    0xa78bfa, // festive violet
+    0x60a5fa, // sky blue
+    0xfb7185  // coral rose
+  ];
+  const orbCount = isHero ? 28 : 16;
+  const orbGeo = new THREE.SphereGeometry(isHero ? 0.033 : 0.028, 10, 8);
+  const tierPattern = [0, 0, 1, 0, 1, 2, 1, 2, 3, 0, 2, 1];
+  const tierHeights = [0.33, 0.61, 0.88, 1.12];
+  const tierRadii = [0.33, 0.25, 0.17, 0.095];
+
   for (let i = 0; i < orbCount; i++) {
-    const angle = (i / orbCount) * Math.PI * 2 + i * 0.4;
-    const tierIdx = i % 3;
-    const h = 0.34 + tierIdx * 0.27;
-    const rad = 0.32 - tierIdx * 0.075;
+    // Golden-angle spiral keeps doubled bulbs evenly spaced without crowding
+    const angle = i * 2.39996 + (isHero ? 0.2 : 0.7);
+    const tierIdx = tierPattern[i % tierPattern.length];
+    const h = tierHeights[tierIdx] + ((i % 3) - 1) * 0.028;
+    const rad = tierRadii[tierIdx];
     const col = orbColors[i % orbColors.length];
     const orbMat = new THREE.MeshStandardMaterial({
       color: col,
@@ -337,7 +354,7 @@ function createPineTree(scale = 1, isHero = false, ornamentRegistry = null) {
       roughness: 0.18,
       metalness: 0.25
     });
-    const orb = new THREE.Mesh(new THREE.SphereGeometry(isHero ? 0.036 : 0.03, 10, 8), orbMat);
+    const orb = new THREE.Mesh(orbGeo, orbMat);
     orb.position.set(Math.cos(angle) * rad, h, Math.sin(angle) * rad);
     tree.add(orb);
 
@@ -346,9 +363,9 @@ function createPineTree(scale = 1, isHero = false, ornamentRegistry = null) {
         mesh: orb,
         mat: orbMat,
         phase: Math.random() * Math.PI * 2,
-        speed: 0.9 + Math.random() * 1.15, // slow, gentle fairy-light flicker!
-        minGlow: 0.15,
-        maxGlow: 2.15
+        speed: 0.55 + Math.random() * 0.75, // calm, unhurried fairy-light flash
+        minGlow: 0.06,
+        maxGlow: 2.35
       });
     }
   }
@@ -1777,13 +1794,12 @@ export class SnowGlobeScene {
     this.snowFluffyPoints.geometry.attributes.position.needsUpdate = true;
     this.snowPuffPoints.geometry.attributes.position.needsUpdate = true;
 
-    // Slow gentle flickering glow on all Christmas ornaments in the pine trees!
+    // Calm, smooth fairy-light flashing across all doubled tree ornaments
     for (const orb of this.treeOrnaments) {
       const wave = 0.5 + 0.5 * Math.sin(elapsed * orb.speed + orb.phase);
-      const shimmer = 0.5 + 0.5 * Math.sin(elapsed * orb.speed * 2.1 + orb.phase * 1.7);
-      const blend = wave * 0.75 + shimmer * 0.25;
-      orb.mat.emissiveIntensity = orb.minGlow + blend * (orb.maxGlow - orb.minGlow);
-      const sc = 0.96 + blend * 0.1;
+      const calmFlash = Math.pow(wave, 2.2);
+      orb.mat.emissiveIntensity = orb.minGlow + calmFlash * (orb.maxGlow - orb.minGlow);
+      const sc = 0.94 + calmFlash * 0.14;
       orb.mesh.scale.setScalar(sc);
     }
 
