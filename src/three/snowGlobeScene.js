@@ -1435,6 +1435,7 @@ export class SnowGlobeScene {
   bindInteractions() {
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
+    const activePointers = new Set();
     let downPos = { x: 0, y: 0 };
     let lastDragX = 0;
     let dragReversals = 0;
@@ -1442,12 +1443,21 @@ export class SnowGlobeScene {
     let lastShakeTime = 0;
     let lastTapTime = 0;
     let lastTapPos = { x: 0, y: 0 };
+    let multiTouchCooldownUntil = 0;
 
     this.canvas.addEventListener('pointerdown', (e) => {
-      downPos = { x: e.clientX, y: e.clientY };
-      lastDragX = e.clientX;
-      dragReversals = 0;
-      lastDragDir = 0;
+      activePointers.add(e.pointerId);
+      if (activePointers.size > 1) {
+        dragReversals = 0;
+        lastDragDir = 0;
+        lastTapTime = 0;
+        multiTouchCooldownUntil = performance.now() + 350;
+      } else {
+        downPos = { x: e.clientX, y: e.clientY };
+        lastDragX = e.clientX;
+        dragReversals = 0;
+        lastDragDir = 0;
+      }
       this.userInteracted = true;
       this.trackingElf = false;
       this.targetCamPos = null;
@@ -1458,9 +1468,14 @@ export class SnowGlobeScene {
       this.userInteracted = true;
     }, { passive: true });
 
-    // Vigorous left-right drag wiggle also shakes the globe
+    // Vigorous left-right drag wiggle also shakes the globe (single-pointer only, never during pinch-to-zoom)
     this.canvas.addEventListener('pointermove', (e) => {
       if (e.buttons === 0 && e.pointerType === 'mouse') return;
+      if (activePointers.size > 1 || performance.now() < multiTouchCooldownUntil) {
+        dragReversals = 0;
+        lastDragDir = 0;
+        return;
+      }
       const dx = e.clientX - lastDragX;
       if (Math.abs(dx) > 18) {
         const dir = Math.sign(dx);
@@ -1478,8 +1493,22 @@ export class SnowGlobeScene {
       }
     });
 
+    this.canvas.addEventListener('pointercancel', (e) => {
+      activePointers.delete(e.pointerId);
+      dragReversals = 0;
+      lastDragDir = 0;
+      lastTapTime = 0;
+    });
+
     // Double-clicking or double-tapping directly on the snow globe activates the shake + snow effect!
     this.canvas.addEventListener('pointerup', (e) => {
+      const wasMultiTouch = activePointers.size > 1 || performance.now() < multiTouchCooldownUntil;
+      activePointers.delete(e.pointerId);
+      if (wasMultiTouch) {
+        multiTouchCooldownUntil = performance.now() + 350;
+        lastTapTime = 0;
+        return;
+      }
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       const moved = Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y);
       if (moved > 10) {
