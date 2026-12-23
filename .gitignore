@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.DS_Store
+
+# Keep early draft prototypes and raw original photos local only (not published to GitHub)
+draft-1-snow-globe.html
+draft-2-sleigh-crew.html
+friends.jpg
+public/faces/face-*.jpg

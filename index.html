@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Feliz Natal — Modern 3D Snow Globe</title>
+  <link rel="stylesheet" href="./src/styles.css" />
+</head>
+<body>
+  <!-- Full-Viewport Modern 3D Snow Globe (Click/Tap Globe to Shake · Drag to Spin 360°) -->
+  <canvas id="globeCanvas"></canvas>
+
+  <!-- Minimalist Top-Right Music On/Off Toggle Switch -->
+  <label class="music-switch" aria-label="Toggle Christmas Music">
+    <span class="music-label" id="musicLabel">Music</span>
+    <input id="musicSwitch" type="checkbox" role="switch" aria-checked="false" />
+    <span class="switch-track">
+      <span class="switch-thumb"></span>
+    </span>
+  </label>
+
+  <!-- Minimal Bottom Face Toggle Figure Finder -->
+  <nav class="finder-dock" aria-label="Find a friend in the snow globe">
+    <div id="sceneCaption" class="scene-caption hidden" aria-live="polite"></div>
+    <div id="friendRoster" class="roster-strip"></div>
+  </nav>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
